@@ -163,3 +163,7 @@ Push Milestone 4 (`28b47b9`) to `origin/main`, finalize GitHub Actions CI (`.git
    - `/`: Performance `82`, Accessibility `100`, Best Practices `100`, SEO `100` (`FCP 0.9s`, `LCP 2.7s`, `TBT 560ms`, `CLS 0`).
    - `/calculator`: Performance `83`, Accessibility `100`, Best Practices `100`, SEO `100` (`FCP 0.9s`, `LCP 2.7s`, `TBT 520ms`, `CLS 0.04`).
    - Note: Lighthouse reported a slower local host CPU warning affecting emulated mobile TBT; deployed Vercel mobile re-audit remains scheduled for later verification against the `>= 85` Performance target.
+
+### Day 1 Closeout (2026-12-17)
+- Author confirmed approximately 3 hours of total Day 1 work (planning, AI-assisted development, reviewing, debugging, and testing) and finalized `BUILD_LOG.md`.
+- Day 1 closed cleanly on `main`; Day 2 remains unstarted awaiting explicit user approval.
