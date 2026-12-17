@@ -51,28 +51,37 @@ export function WorkloadSummaryReview({
       </div>
 
       <div className="mt-6 grid gap-4 sm:grid-cols-3">
-        <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-4">
+        <div className="min-w-0 rounded-xl border border-slate-200 bg-slate-50/70 p-4">
           <p className="text-xs font-medium uppercase tracking-wider text-slate-500">
             Total Monthly Requests
           </p>
-          <p className="mt-1 text-2xl font-semibold tabular-nums text-slate-900">
+          <p className="mt-1.5 text-lg font-semibold tracking-tight tabular-nums text-slate-900 sm:text-xl">
             {formatWholeNumber(totalMonthlyRequests)}
+            <span className="mt-0.5 block text-xs font-medium text-slate-500">
+              requests / month
+            </span>
           </p>
         </div>
-        <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-4">
+        <div className="min-w-0 rounded-xl border border-slate-200 bg-slate-50/70 p-4">
           <p className="text-xs font-medium uppercase tracking-wider text-slate-500">
             Monthly Input Volume
           </p>
-          <p className="mt-1 text-2xl font-semibold tabular-nums text-slate-900">
-            {totalMonthlyInputTokens.toLocaleString("en-US")} tokens
+          <p className="mt-1.5 text-lg font-semibold tracking-tight tabular-nums text-slate-900 sm:text-xl">
+            {totalMonthlyInputTokens.toLocaleString("en-US")}
+            <span className="mt-0.5 block text-xs font-medium text-slate-500">
+              tokens
+            </span>
           </p>
         </div>
-        <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-4">
+        <div className="min-w-0 rounded-xl border border-slate-200 bg-slate-50/70 p-4">
           <p className="text-xs font-medium uppercase tracking-wider text-slate-500">
             Monthly Output Volume
           </p>
-          <p className="mt-1 text-2xl font-semibold tabular-nums text-slate-900">
-            {totalMonthlyOutputTokens.toLocaleString("en-US")} tokens
+          <p className="mt-1.5 text-lg font-semibold tracking-tight tabular-nums text-slate-900 sm:text-xl">
+            {totalMonthlyOutputTokens.toLocaleString("en-US")}
+            <span className="mt-0.5 block text-xs font-medium text-slate-500">
+              tokens
+            </span>
           </p>
         </div>
       </div>
