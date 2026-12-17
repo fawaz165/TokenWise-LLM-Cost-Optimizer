@@ -53,7 +53,7 @@
 | `mistral-small-latest` | Capable | Provisional | Mistral AI (`mistral.ai`) | Unified instruct/reasoning MoE with configurable effort. | Less third-party conversational Arena data gathered yet. |
 | `gpt-6-luna` | Economy | Evidence-backed | OpenAI docs (`openai.com`) | Built for high-volume, fast, low-cost conversational turns. | Lower depth on complex open-ended reasoning. |
 | `claude-haiku-5-5` | Economy | Evidence-backed | Anthropic docs (`claude.com`) | \$0.10/\$0.50 (`<=100K`) delivers fast, cheap chat responses. | Price jumps 5x if conversation context exceeds 100K tokens. |
-| `openai/gpt-oss-120b` | Economy | Provisional | Groq / OpenAI OSS docs | ~500 tok/s latency and low cost (\$0.15/\$0.60) for open-weight chat. | 131K context cap vs. 1M on proprietary peers. |
+| `openai/gpt-oss-120b` | Economy | Provisional | Groq / OpenAI OSS docs | ~500 tok/s latency and low cost (\$0.33/\$0.71) for open-weight chat. | 131K context cap vs. 1M on proprietary peers. |
 
 ---
 
@@ -67,7 +67,7 @@
 | `gpt-6-luna` | Economy | Evidence-backed | OpenAI docs (`openai.com`) | \$0.10/\$0.50 ideal for high-volume classification and entity extraction. | May struggle with deeply nested schema edge cases without few-shot examples. |
 | `claude-haiku-5-5` | Economy | Evidence-backed | Anthropic docs (`claude.com`) | Low cost (`<=100K`) and strong instruction following for tagging/routing. | Monitor prompt size so context stays under the 100K cliff. |
 | `deepseek-flash` | Economy | Evidence-backed | DeepSeek API docs | \$0.15–\$0.30 input, JSON mode, and vision support for extraction. | Off-peak savings depend on UTC scheduling; no Batch API. |
-| `openai/gpt-oss-20b` | Economy | Provisional | Groq / OpenAI OSS docs | \$0.075/\$0.30 at ~1,000 tok/s for fast classification. | Smaller active parameter count (3.6B) needs evals on ambiguous labels. |
+| `openai/gpt-oss-20b` | Economy | Provisional | Groq / OpenAI OSS docs | \$0.17/\$0.36 at ~1,000 tok/s for fast classification. | Smaller active parameter count (3.6B) needs evals on ambiguous labels. |
 | `ministral-8b-latest` | Economy | Provisional | Mistral AI docs | \$0.15/\$0.15 symmetric pricing suited to high-frequency labeling. | Edge model capacity ceiling on complex multi-label taxonomies. |
 | `ministral-3b-latest` | Economy | Pending research | Mistral AI docs | Ultra-cheap (\$0.10/\$0.10); needs task-specific F1 benchmark evidence. | Highest risk of schema/format drift on complex extraction. |
 

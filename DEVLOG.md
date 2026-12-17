@@ -79,3 +79,9 @@ Push Milestone 1 (`f6e2b5d`) to `origin/main`, research official LLM pricing and
 - `npm run test` (`vitest run`): Passed (`2` test files, `6` tests passed in `946ms` — `tests/smoke.test.ts` + `tests/pricing-catalog.test.ts`).
 - `npm run build` (`next build`): Passed (Turbopack compiled in `1494ms`; TypeScript finished in `4.9s`; prerendered static `/` and `/_not-found`).
 - `git diff --check`: Passed (`0` whitespace/conflict errors).
+
+### Pricing & Documentation Audit (2026-12-17)
+- **Root docs & `.gitignore` check:** Verified `PRICING_SOURCES.md` and `MODEL_TIERS.md` exist at repository root and are tracked by Git (`git ls-files`); verified `.gitignore` excludes `node_modules`, `.next`, `.env`/`.env.local`, and `*.tsbuildinfo` (`git check-ignore -v`).
+- **Two genuine pricing mistakes caught and corrected:**
+  1. **Future-dated Gemini 4 cache-write billing (`2027-01-12`):** The initial catalog populated `cacheWrite.shortTtlPer1M` (`5.0`, `3.75`, `1.875`) on `gemini-4-carbon`, `gemini-4-neon`, and `gemini-4-hydrogen` even though today is `2026-12-17` and Google's cache-write charge does not take effect until `2027-01-12`. Reset `cacheWrite.shortTtlPer1M` to `null` and moved the scheduled rate exclusively to `pricingConditions` (`kind: "upcoming_change"`).
+  2. **Stale third-party Groq GPT-OSS rates:** Initial research picked up `$0.15/$0.60` (`gpt-oss-120b`) and `$0.075/$0.30` (`gpt-oss-20b`) from secondary aggregators (`plugsky.com`, `paywithlocus.com`). Direct re-verification against `groq.com/pricing` showed current official rates are `$0.33` input / `$0.17` cached / `$0.71` output for `openai/gpt-oss-120b` and `$0.17` input / `$0.09` cached / `$0.36` output for `openai/gpt-oss-20b`. Updated `src/data/pricing-catalog.ts`, `PRICING_SOURCES.md`, `MODEL_TIERS.md`, and added regression assertions in `tests/pricing-catalog.test.ts`.

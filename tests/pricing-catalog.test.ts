@@ -107,4 +107,27 @@ describe("Pricing catalog integrity", () => {
       "DeepSeek V4.1 Flash",
     );
   });
+
+  it("does not apply future-dated Gemini 4 cache-write charges before 2027-01-12 and matches audited Groq rates", () => {
+    for (const geminiId of [
+      "gemini-4-carbon",
+      "gemini-4-neon",
+      "gemini-4-hydrogen",
+    ]) {
+      const entry = getModelById("google", geminiId);
+      expect(entry).toBeDefined();
+      expect(entry?.cacheWrite?.shortTtlPer1M ?? null).toBeNull();
+    }
+
+    const oss120b = getModelById("groq", "openai/gpt-oss-120b");
+    expect(oss120b?.inputPer1M).toBe(0.33);
+    expect(oss120b?.outputPer1M).toBe(0.71);
+    expect(oss120b?.cachedInputReadPer1M).toBe(0.17);
+    expect(oss120b?.batchStacksWithCache).toBe(false);
+
+    const oss20b = getModelById("groq", "openai/gpt-oss-20b");
+    expect(oss20b?.inputPer1M).toBe(0.17);
+    expect(oss20b?.outputPer1M).toBe(0.36);
+    expect(oss20b?.cachedInputReadPer1M).toBe(0.09);
+  });
 });

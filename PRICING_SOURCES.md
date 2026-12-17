@@ -61,15 +61,15 @@
 
 | Model ID | Display Name | Tier | Input / 1M | Output / 1M | Cache Read / 1M | Cache Write / Storage | Batch In / Out | Context Window |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `gemini-4-carbon` | Gemini 4 Carbon | Flagship | \$4.00 | \$20.00 | \$0.20 (`0.05x`) | \$5.00 (`1.25x` eff. 2027-01-12) | \$2.00 / \$10.00 | 1,000,000 |
-| `gemini-4-neon` | Gemini 4 Neon | Mid | \$3.00 | \$15.00 | \$0.15 (`0.05x`) | \$3.75 (`1.25x` eff. 2027-01-12) | \$1.50 / \$7.50 | 1,000,000 |
-| `gemini-4-hydrogen` | Gemini 4 Hydrogen | Mid | \$1.50 | \$7.50 | \$0.075 (`0.05x`) | \$1.875 (`1.25x` eff. 2027-01-12) | \$0.75 / \$3.75 | 1,000,000 |
+| `gemini-4-carbon` | Gemini 4 Carbon | Flagship | \$4.00 | \$20.00 | \$0.20 (`0.05x`) | None prior to 2027-01-12 (implicit) | \$2.00 / \$10.00 | 1,000,000 |
+| `gemini-4-neon` | Gemini 4 Neon | Mid | \$3.00 | \$15.00 | \$0.15 (`0.05x`) | None prior to 2027-01-12 (implicit) | \$1.50 / \$7.50 | 1,000,000 |
+| `gemini-4-hydrogen` | Gemini 4 Hydrogen | Mid | \$1.50 | \$7.50 | \$0.075 (`0.05x`) | None prior to 2027-01-12 (implicit) | \$0.75 / \$3.75 | 1,000,000 |
 | `gemini-3.5-flash-lite` | Gemini 3.5 Flash-Lite | Economy | \$0.30 | \$2.50 | \$0.03 (`0.10x`) | Explicit cache; \$1.00 / 1M / hr | \$0.15 / \$1.25 | 1,048,576 |
 
 - **Caching & Conditional Rules:**
   - **No `>200K` context cliff on Gemini 4:** Unlike legacy Gemini 3.1 Pro, Gemini 4 models keep flat rates across the entire `1M` context window.
   - **Gemini 4 implicit caching:** Minimum floor of `4,096` input tokens (explicit cache objects are not supported on Gemini 4). Multi-turn turns recompute a trailing `2,050`-token window at standard input price unless the new turn adds at least `2,050` tokens.
-  - **Scheduled cache-write billing change (`2027-01-12`):** Starting January 12, 2027, Gemini 4 cache writes incur `1.25x` service-tier base input with a 5-minute TTL unless opted out.
+  - **Scheduled cache-write billing change (`2027-01-12`, NOT yet active as of `2026-12-17`):** Starting January 12, 2027, Gemini 4 cache writes will incur `1.25x` service-tier base input (`\$5.00` / `\$3.75` / `\$1.875` per 1M) with a minimum 5-minute TTL unless opted out. Because today is `2026-12-17`, the active catalog leaves `cacheWrite.shortTtlPer1M` as `null`.
   - **Batch API:** `50%` off input and output (including thinking tokens); cache hits inside batches retain caching savings.
 
 ---
@@ -84,7 +84,7 @@
 
 | Model ID | Display Name | Tier | Input / 1M | Output / 1M | Cache Read / 1M | Batch In / Out | Context Window |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| `mistral-large-latest` | Mistral Large 4 | Flagship | \$0.70 | \$2.10 | \$0.07 (`10%`) | \$0.35 / \$1.05 | 1,000,000 |
+| `mistral-large-latest` (`mistral-large-4-0`) | Mistral Large 4 | Flagship | \$0.70 | \$2.10 | \$0.07 (`10%`) | \$0.35 / \$1.05 | 1,000,000 |
 | `mistral-small-latest` | Mistral Small 4 | Mid | \$0.15 | \$0.60 | Unverified (`null`) | \$0.075 / \$0.30 | 262,144 |
 | `ministral-14b-latest` | Ministral 3 14B | Mid | \$0.20 | \$0.20 | Unverified (`null`) | \$0.10 / \$0.10 | 262,144 |
 | `ministral-8b-latest` | Ministral 3 8B | Economy | \$0.15 | \$0.15 | Unverified (`null`) | \$0.075 / \$0.075 | 262,144 |
@@ -127,9 +127,11 @@
 
 | Model ID | Display Name | Tier | Input / 1M | Output / 1M | Cache Read / 1M | Batch In / Out | Context Window |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| `openai/gpt-oss-120b` | GPT-OSS 120B (Groq) | Mid | \$0.15 | \$0.60 | \$0.075 (`50%`) | \$0.075 / \$0.30 | 131,072 |
-| `openai/gpt-oss-20b` | GPT-OSS 20B (Groq) | Economy | \$0.075 | \$0.30 | \$0.0375 (`50%`) | \$0.0375 / \$0.15 | 131,072 |
+| `openai/gpt-oss-120b` | GPT-OSS 120B (Groq) | Mid | \$0.33 | \$0.71 | \$0.17 | \$0.165 / \$0.355 | 131,072 |
+| `openai/gpt-oss-20b` | GPT-OSS 20B (Groq) | Economy | \$0.17 | \$0.36 | \$0.09 | \$0.085 / \$0.18 | 131,072 |
 | `qwen/qwen3.8-27b` | Qwen 3.8 27B Preview (Groq) | Flagship (Preview) | \$0.80 | \$4.00 | Unsupported (`null`) | Unverified (`null`) | 131,072 |
+
+- **Audit Correction (`2026-12-17`):** Initial third-party summaries (`plugsky.com`, `paywithlocus.com`) listed `$0.15/$0.60` (`gpt-oss-120b`) and `$0.075/$0.30` (`gpt-oss-20b`). Direct verification against `groq.com/pricing` confirmed the current official rates are **`$0.33` input / `$0.17` cached / `$0.71` output** for `openai/gpt-oss-120b` and **`$0.17` input / `$0.09` cached / `$0.36` output** for `openai/gpt-oss-20b`.
 
 - **Caching, Batch & Limitation Rules:**
   - **Batch & Cache do NOT stack (`batchStacksWithCache: false`):** On GPT-OSS models, automatic prompt caching (`50%` off input, ~2h TTL) and Batch API (`50%` off, 24h–7d window) cannot be combined for a compounding discount.

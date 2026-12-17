@@ -96,7 +96,7 @@ export const PRICING_MODELS: readonly ModelPricingEntry[] = [
     batchOutputPer1M: 20.0,
     batchStacksWithCache: true,
     batchNotes:
-      "Batch API cuts standard and cached input/output rates by 50% within a 24h window ($0.20/1M cached batch input). Background 2h/8h tiers also exist at 30%-40% discounts.",
+      "Batch API cuts standard and cached input/output rates by 50% ($0.20/1M cached batch input). Background 2h (30% off) and 8h (40% off) tiers are also available.",
     contextWindowTokens: 1_050_000,
     maxOutputTokens: 128_000,
     pricingConditions: [
@@ -134,7 +134,7 @@ export const PRICING_MODELS: readonly ModelPricingEntry[] = [
     },
     minCacheableTokens: 1024,
     cacheEligibilityNotes:
-      "Requires >= 1,024-token prefix. Verified rate card lists $0.10/1M cached input (0.05x) and $2.50/1M for 30m cache writes; some secondary docs note 0.1x ($0.20/1M).",
+      "Requires >= 1,024-token prefix. Verified OpenAI rate card lists $0.10/1M cached input (0.05x) and $2.50/1M for 30m cache writes.",
     batchSupport: "supported",
     batchInputPer1M: 1.0,
     batchOutputPer1M: 5.0,
@@ -378,15 +378,16 @@ export const PRICING_MODELS: readonly ModelPricingEntry[] = [
     cacheSupport: "supported",
     cachedInputReadPer1M: 0.2,
     cacheWrite: {
-      shortTtlPer1M: 5.0,
-      shortTtlLabel: "1.25x input (effective 2027-01-12; implicit currently)",
+      shortTtlPer1M: null,
+      shortTtlLabel:
+        "Implicit caching (no separate write surcharge prior to 2027-01-12)",
       longTtlPer1M: null,
       longTtlLabel: null,
       storagePer1MPerHour: null,
     },
     minCacheableTokens: 4096,
     cacheEligibilityNotes:
-      "Implicit caching only; requires >= 4,096 input tokens and recomputes a 2,050-token trailing multi-turn window. Cache read is 0.05x ($0.20/1M).",
+      "Implicit caching only; requires >= 4,096 input tokens and recomputes a 2,050-token trailing multi-turn window. Cache read is 0.05x ($0.20/1M). Future 1.25x cache write billing begins 2027-01-12 (not applied as of 2026-12-17).",
     batchSupport: "supported",
     batchInputPer1M: 2.0,
     batchOutputPer1M: 10.0,
@@ -399,7 +400,7 @@ export const PRICING_MODELS: readonly ModelPricingEntry[] = [
       {
         kind: "upcoming_change",
         summary:
-          "Starting 2027-01-12, Gemini 4 cache writes bill at 1.25x service-tier base input ($5.00/1M for Carbon) with a guaranteed 5-minute TTL.",
+          "Effective 2027-01-12 (not active as of 2026-12-17): Gemini 4 cache writes will bill at 1.25x service-tier base input ($5.00/1M for Carbon) with a minimum 5-minute TTL unless opted out.",
       },
     ],
     sourceUrl: "https://ai.google.dev/gemini-api/docs/pricing",
@@ -418,15 +419,16 @@ export const PRICING_MODELS: readonly ModelPricingEntry[] = [
     cacheSupport: "supported",
     cachedInputReadPer1M: 0.15,
     cacheWrite: {
-      shortTtlPer1M: 3.75,
-      shortTtlLabel: "1.25x input (effective 2027-01-12)",
+      shortTtlPer1M: null,
+      shortTtlLabel:
+        "Implicit caching (no separate write surcharge prior to 2027-01-12)",
       longTtlPer1M: null,
       longTtlLabel: null,
       storagePer1MPerHour: null,
     },
     minCacheableTokens: 4096,
     cacheEligibilityNotes:
-      "Implicit caching only; >= 4,096-token floor and 2,050-token trailing recompute window. Cache read is 0.05x ($0.15/1M).",
+      "Implicit caching only; >= 4,096-token floor and 2,050-token trailing recompute window. Cache read is 0.05x ($0.15/1M). Future 1.25x cache write billing begins 2027-01-12 (not applied as of 2026-12-17).",
     batchSupport: "supported",
     batchInputPer1M: 1.5,
     batchOutputPer1M: 7.5,
@@ -439,7 +441,7 @@ export const PRICING_MODELS: readonly ModelPricingEntry[] = [
       {
         kind: "upcoming_change",
         summary:
-          "Starting 2027-01-12, Gemini 4 cache writes bill at 1.25x base input ($3.75/1M).",
+          "Effective 2027-01-12 (not active as of 2026-12-17): Gemini 4 cache writes will bill at 1.25x base input ($3.75/1M).",
       },
     ],
     sourceUrl: "https://ai.google.dev/gemini-api/docs/pricing",
@@ -458,15 +460,16 @@ export const PRICING_MODELS: readonly ModelPricingEntry[] = [
     cacheSupport: "supported",
     cachedInputReadPer1M: 0.075,
     cacheWrite: {
-      shortTtlPer1M: 1.875,
-      shortTtlLabel: "1.25x input (effective 2027-01-12)",
+      shortTtlPer1M: null,
+      shortTtlLabel:
+        "Implicit caching (no separate write surcharge prior to 2027-01-12)",
       longTtlPer1M: null,
       longTtlLabel: null,
       storagePer1MPerHour: null,
     },
     minCacheableTokens: 4096,
     cacheEligibilityNotes:
-      "Implicit caching only; >= 4,096-token floor and 2,050-token trailing recompute window. Cache read is 0.05x ($0.075/1M).",
+      "Implicit caching only; >= 4,096-token floor and 2,050-token trailing recompute window. Cache read is 0.05x ($0.075/1M). Future 1.25x cache write billing begins 2027-01-12 (not applied as of 2026-12-17).",
     batchSupport: "supported",
     batchInputPer1M: 0.75,
     batchOutputPer1M: 3.75,
@@ -479,7 +482,7 @@ export const PRICING_MODELS: readonly ModelPricingEntry[] = [
       {
         kind: "upcoming_change",
         summary:
-          "Starting 2027-01-12, Gemini 4 cache writes bill at 1.25x base input ($1.875/1M).",
+          "Effective 2027-01-12 (not active as of 2026-12-17): Gemini 4 cache writes will bill at 1.25x base input ($1.875/1M).",
       },
     ],
     sourceUrl: "https://ai.google.dev/gemini-api/docs/pricing",
@@ -784,20 +787,20 @@ export const PRICING_MODELS: readonly ModelPricingEntry[] = [
     releaseStatus: "ga",
     calculationReady: true,
     currency: "USD",
-    inputPer1M: 0.15,
-    outputPer1M: 0.6,
+    inputPer1M: 0.33,
+    outputPer1M: 0.71,
     cacheSupport: "supported",
-    cachedInputReadPer1M: 0.075,
+    cachedInputReadPer1M: 0.17,
     cacheWrite: null,
     minCacheableTokens: null,
     cacheEligibilityNotes:
-      "Automatic prompt caching cuts input rate by 50% ($0.075/1M) for exact prefixes; unused cache expires after ~2h. Cached tokens do not count against TPM rate limits.",
+      "Automatic prompt caching bills cached input at $0.17/1M (~48.5% off $0.33/1M per groq.com/pricing); unused cache expires after ~2h. Cached tokens do not count against TPM rate limits.",
     batchSupport: "supported",
-    batchInputPer1M: 0.075,
-    batchOutputPer1M: 0.3,
+    batchInputPer1M: 0.165,
+    batchOutputPer1M: 0.355,
     batchStacksWithCache: false,
     batchNotes:
-      "Batch API reduces standard rates by 50% (24h-7d window). Does NOT stack with prompt caching.",
+      "Batch API reduces standard rates by 50% ($0.165/1M input, $0.355/1M output, 24h-7d window). Does NOT stack with prompt caching.",
     contextWindowTokens: 131_072,
     maxOutputTokens: 65_536,
     pricingConditions: [],
@@ -812,20 +815,20 @@ export const PRICING_MODELS: readonly ModelPricingEntry[] = [
     releaseStatus: "ga",
     calculationReady: true,
     currency: "USD",
-    inputPer1M: 0.075,
-    outputPer1M: 0.3,
+    inputPer1M: 0.17,
+    outputPer1M: 0.36,
     cacheSupport: "supported",
-    cachedInputReadPer1M: 0.0375,
+    cachedInputReadPer1M: 0.09,
     cacheWrite: null,
     minCacheableTokens: null,
     cacheEligibilityNotes:
-      "Automatic prompt caching cuts input rate by 50% ($0.0375/1M) for exact prefixes; ~2h expiration.",
+      "Automatic prompt caching bills cached input at $0.09/1M (~47% off $0.17/1M per groq.com/pricing); ~2h expiration.",
     batchSupport: "supported",
-    batchInputPer1M: 0.0375,
-    batchOutputPer1M: 0.15,
+    batchInputPer1M: 0.085,
+    batchOutputPer1M: 0.18,
     batchStacksWithCache: false,
     batchNotes:
-      "Batch API reduces standard rates by 50%. Does NOT stack with prompt caching.",
+      "Batch API reduces standard rates by 50% ($0.085/1M input, $0.18/1M output). Does NOT stack with prompt caching.",
     contextWindowTokens: 131_072,
     maxOutputTokens: 65_536,
     pricingConditions: [],
