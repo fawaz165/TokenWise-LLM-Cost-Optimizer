@@ -99,7 +99,7 @@ See [ARCHITECTURE.md](file:///d:/TokenWise-LLM%20Cost%20Optimizer/ARCHITECTURE.m
 - **No natural-language AI intake yet:** Free-text workload parsing via LLM is scheduled for **Day 3**.
 - **No database, email reports, or shareable URLs yet:** Supabase persistence, Resend emails, Recharts visualizations, OG images, and production rate limiting belong to **Days 4–5**.
 - **Browser-local drafts only:** Day 1 drafts live solely in the user's browser `localStorage`.
-- **Lighthouse audit pending deployment:** Accessibility and responsive checks were performed locally; formal mobile Lighthouse scoring is pending live deployment / Lighthouse run.
+- **Local Mobile Lighthouse Baseline (`2026-12-17`, Lighthouse `12.8.2`):** `/` scored `82` Performance, `100` Accessibility, `100` Best Practices, `100` SEO; `/calculator` scored `83` Performance, `100` Accessibility, `100` Best Practices, `100` SEO (local CPU warning affected TBT `520–560 ms`; deployed Vercel mobile audit will re-verify Performance `>= 85`).
 
 ---
 

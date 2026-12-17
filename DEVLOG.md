@@ -151,3 +151,15 @@ Push Milestone 4 (`28b47b9`) to `origin/main`, finalize GitHub Actions CI (`.git
 - `npm audit`: Passed (`found 0 vulnerabilities`).
 - `git diff --check`: Passed (`0` whitespace/conflict errors).
 - **Lighthouse mobile check:** Not executed locally (`lighthouse` CLI is not installed on the machine; formal mobile Lighthouse audit remains pending deployment / Lighthouse run).
+
+### Post-Push CI Fix, Screenshot Refresh & Mobile Lighthouse Audit (2026-12-17)
+1. **GitHub Actions CI failure diagnosed and fixed (`run 50022993655`):**
+   - Pushing `6655658` triggered CI `verify` (`ubuntu-latest`, Node `22`), which failed at `Run npm ci` with `EUSAGE`: `package-lock.json` was missing nested `ajv@6.15.0` / `fast-uri@3.1.9` / `json-schema-traverse@0.4.1` / `require-from-string@2.0.2` alongside `ajv@8.20.0`.
+   - Re-ran `npm install` (adding the 6 missing lockfile entries) and verified `npm ci --dry-run` exited with code `0`.
+2. **Summary token card responsive typography fix (`src/components/calculator/WorkloadSummaryReview.tsx`):**
+   - Separated the `BigInt` numeric totals (`text-lg sm:text-xl tabular-nums`) from their unit labels (`requests / month`, `tokens`) and added `min-w-0` so 10-digit totals (`4,025,000,000`) stay on a single line across desktop and mobile viewports.
+   - Recaptured clean production `docs/screenshots/review-desktop.webp` (`1440px`, `scrollWidth: 1425`) and `docs/screenshots/review-mobile.webp` (`390px`, `scrollWidth: 390`) showing `Validated workloads (2)`.
+3. **Mobile Lighthouse Audit (`12.8.2` against production `next start`):**
+   - `/`: Performance `82`, Accessibility `100`, Best Practices `100`, SEO `100` (`FCP 0.9s`, `LCP 2.7s`, `TBT 560ms`, `CLS 0`).
+   - `/calculator`: Performance `83`, Accessibility `100`, Best Practices `100`, SEO `100` (`FCP 0.9s`, `LCP 2.7s`, `TBT 520ms`, `CLS 0.04`).
+   - Note: Lighthouse reported a slower local host CPU warning affecting emulated mobile TBT; deployed Vercel mobile re-audit remains scheduled for later verification against the `>= 85` Performance target.
