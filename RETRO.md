@@ -54,3 +54,11 @@
 - The draft also kept the review summary visible while editable data changed. The submitted values now drive the display, and the next edit dismisses the summary. Checking the maximum inputs also exposed that aggregate token volumes can exceed JavaScript's safe integer range, so the review sums those quantities with `BigInt`.
 - Vitest's forked workers and the Next.js development worker failed to spawn inside the Windows sandbox with `EPERM`. Running the existing commands with the required permissions let the workers start without modifying project configuration.
 - The first production Chrome pass exercised add, remove, filtering, invalid-input focus, keyboard review, reload, reset, and storage recovery. Its console captured a 404 for Chrome's automatic favicon request. Added a favicon using the terminal mark from the site navigation.
+
+### Day 1 — Milestone 5 (2026-12-17)
+
+- **Catching clean-checkout CI traps before pushing:**
+  - `tsc --noEmit` locally succeeded after `next build` because `.next/types` already existed on disk, whereas a clean CI runner running `typecheck` before `build` needs `next typegen` first; updating `package.json` `typecheck` to `next typegen && tsc --noEmit` fixes that failure mode proactively.
+  - Verified `actions/checkout@v7` and `actions/setup-node@v7` against 2026 GitHub Actions releases before finalizing `.github/workflows/ci.yml` rather than assuming older `v4` tags.
+- **Honest verification boundaries:**
+  - Confirmed all six `docs/screenshots/*.webp` images visually before referencing them in `README.md`, verified `npm audit` (`0` vulnerabilities) outside the offline sandbox, and explicitly recorded that mobile Lighthouse scores remain pending because `lighthouse` CLI is not installed locally.

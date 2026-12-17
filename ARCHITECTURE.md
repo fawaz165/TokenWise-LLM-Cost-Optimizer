@@ -1,0 +1,132 @@
+# TokenWise — System Architecture (`ARCHITECTURE.md`)
+
+**Status:** Day 1 Foundation Implemented; Days 2–5 Layers Planned  
+**Client:** Meterline
+
+---
+
+## 1. Current Architecture (Implemented — Day 1)
+
+Day 1 establishes a cleanly layered Next.js App Router application with zero external API credentials:
+
+- **Presentation & Routing (`src/app/`, `src/components/`):**
+  - `/` (`src/app/page.tsx`): Static Server Component landing page composed of 10 sections (`HeroSection`, `IllustrativePreview`, `ProvidersSection`, `ProblemSection`, `HowItWorksSection`, `StrategiesSection`, `PrivacySection`, `FinalCtaSection`, `Footer`, plus minimal Client Components `Navbar` and `FaqSection`).
+  - `/calculator` (`src/app/calculator/page.tsx`): Server page shell hosting the Client Component `WorkloadCalculator`, `WorkloadCard`, `WorkloadSummaryReview`, and static `WorkloadGlossary`.
+- **Domain Data & Pure Lookups (`src/data/pricing-catalog.ts`, `src/lib/pricing/catalog.ts`, `src/types/pricing.ts`):**
+  - Declarative dataset of `6` providers and `21` calculation-ready models normalized to USD per 1M tokens (`2026-12-17`), preserving conditional thresholds and explicit `supported` / `unsupported` / `unverified` flags.
+- **Validation & Browser Persistence (`src/lib/validation/workload.ts`, `src/lib/storage/workload-storage.ts`, `src/types/workload.ts`):**
+  - `WorkloadSchema`, `WorkloadListSchema`, and `CalculatorFormSchema` act as the single source of truth for runtime validation and TypeScript types (`z.infer`).
+  - `workload-storage.ts` reads/writes a versioned JSON envelope (`tokenwise.workloads.v1`) after client mount hydration, strips unexpected keys via Zod before saving, and recovers cleanly from corrupted JSON, version mismatches, or blocked storage.
+
+---
+
+## 2. Planned Final Architecture (Days 2–6)
+
+- **Day 2 — Deterministic Cost & Optimization Engine (`src/lib/engine/`):**
+  - Pure TypeScript functions computing current monthly/annual API expenditure, context-cliff adjustments (OpenAI `272K`, Haiku `100K`), caching savings (respecting token floors & write fees), batch/off-peak savings (respecting non-stacking rules), task-specific model downgrades, routing blends, and committed capacity break-evens.
+- **Day 3 — Natural-Language Workload Intake (`src/app/api/intake/route.ts` + Gemini API):**
+  - Server-side Route Handler calling Gemini (`GEMINI_API_KEY`) to extract structured workload fields + `inferredMetadata` (confidence and assumptions) validated strictly against `WorkloadListSchema` before populating the calculator. **The LLM never performs financial math.**
+- **Day 4 — Results Visualization, Report Persistence & Sharing:**
+  - Interactive Recharts breakdown visualizations, Supabase PostgreSQL report storage (`reports` table with unique public slug), dynamic Open Graph images (`next/og` `ImageResponse`), and Resend transactional email delivery.
+- **Day 5 — Abuse Protection & Production Deployment:**
+  - Database-backed IP/session rate limiting, daily LLM spend cap enforcement (`DAILY_LLM_BUDGET_USD`), mobile Lighthouse optimization, and Vercel deployment.
+
+---
+
+## 3. System Architecture Diagram (Implemented vs. Planned)
+
+```mermaid
+flowchart TB
+  User["User Browser (Desktop / Mobile)"]
+
+  subgraph Day1["Implemented (Day 1)"]
+    Landing["/ Landing Page (Server Components)"]
+    CalcUI["/calculator Form & Review (Client Components)"]
+    Zod["Zod Validation & Types (src/lib/validation)"]
+    Catalog["Verified Pricing Catalog (21 Models, 6 Providers)"]
+    LocalStore["Versioned localStorage (tokenwise.workloads.v1)"]
+  end
+
+  subgraph Planned["Planned (Days 2-5)"]
+    IntakeAPI["Day 3: POST /api/intake (Server Route Handler)"]
+    Gemini["Day 3: Gemini API (Structured JSON Extraction Only)"]
+    RateLimit["Day 5: DB Rate Limit & Daily LLM Budget Guard"]
+    CostEngine["Day 2: Deterministic Cost & Optimization Engine"]
+    Charts["Day 4: Recharts Cost Visualizations"]
+    Supabase["Day 4: Supabase PostgreSQL (Saved & Shared Reports)"]
+    ShareRoute["Day 4: /r/[slug] Public Report + ImageResponse OG"]
+    Resend["Day 4: Resend Transactional Email"]
+  end
+
+  User --> Landing
+  User --> CalcUI
+  Landing -->|"Open calculator CTA"| CalcUI
+  Landing -.->|"Reads provider counts"| Catalog
+  CalcUI --> Zod
+  CalcUI -->|"Filtered dropdowns"| Catalog
+  CalcUI <-->|"Hydration-safe draft sync"| LocalStore
+
+  User -.->|"Day 3 natural-language prompt"| IntakeAPI
+  IntakeAPI -.-> RateLimit
+  IntakeAPI -.-> Gemini
+  Gemini -.->|"Validated via Zod"| Zod
+  Zod -.->|"Day 2 input"| CostEngine
+  Catalog -.->|"Day 2 rate cards"| CostEngine
+  CostEngine -.-> Charts
+  CostEngine -.->|"Save report"| Supabase
+  Supabase -.-> ShareRoute
+  CostEngine -.->|"Email summary"| Resend
+```
+
+---
+
+## 4. Data Flow
+
+1. **Manual Intake (Implemented Today):**
+   User edits workload rows in `WorkloadCalculator` → RHF + `zodResolver(CalculatorFormSchema)` validates fields and provider/model catalog membership → valid edits serialize into `localStorage` (`tokenwise.workloads.v1`) → submitting **Review workload** renders `WorkloadSummaryReview` with `BigInt`-safe token totals.
+2. **Natural-Language Intake (Planned Day 3):**
+   User submits plain-English workload description → `POST /api/intake` checks rate limit & daily LLM budget → Gemini extracts candidate JSON + `inferredMetadata` → server validates against `WorkloadListSchema` → user reviews and adjusts inferred fields in `/calculator`.
+3. **Optimization & Report Sharing (Planned Days 2 & 4):**
+   Validated workloads + `PRICING_MODELS` enter the deterministic engine → outputs monthly/annual baseline + strategy savings → rendered with Recharts and optionally persisted to Supabase for public `/r/[slug]` sharing or Resend email delivery.
+
+---
+
+## 5. Stack Justification
+
+- **Next.js App Router (v16) + React 19:** Keeps marketing and methodology content zero-JS on the server while supporting Route Handlers and dynamic OG generation (`ImageResponse`) in one deployable unit on Vercel.
+- **TypeScript Strict Mode + Zod:** Single-source-of-truth runtime schemas eliminate drift between client forms, browser storage, future LLM extraction, and deterministic cost math.
+- **React Hook Form (`useFieldArray`):** Isolates per-field re-renders across multi-workload forms (`1–10` cards) with clean Zod resolver integration.
+- **Tailwind CSS v4:** Small CSS footprint, utility-first responsive layout, and built-in `prefers-reduced-motion` support.
+- **Vitest:** Fast TypeScript unit testing without heavy browser harness overhead for pure domain, validation, and storage logic.
+
+---
+
+## 6. Server & Client Boundaries
+
+- **Server Components (default):** `RootLayout`, `HomePage`, all landing sections except `Navbar` and `FaqSection`, `CalculatorPage`, `WorkloadGlossary`, and `Footer`.
+- **Client Components (`"use client"`):** Strictly bounded to `Navbar` (mobile drawer state), `FaqSection` (accordion state), `WorkloadCalculator` (RHF + `localStorage` hydration), `WorkloadCard` (dynamic provider-filtered `useWatch`), and `WorkloadSummaryReview` (focus management on submit).
+- **Future Server-Only Boundaries (Days 3–5):** `GEMINI_API_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, and `RESEND_API_KEY` will never be exposed to client bundles.
+
+---
+
+## 7. Security Considerations (Current & Planned)
+
+- **Day 1 (`localStorage` hygiene):** Only structured workload metrics (`id`, optional short `name`, provider/model IDs, counts, percentages, enums) pass `WorkloadListSchema` before saving—emails, credentials, and raw prompts are never persisted locally.
+- **Input hardening:** Safe integer bounds (`<= 1B` requests/mo, `<= 2M` tokens/request), `Number.isFinite` checks, and `BigInt` aggregation prevent `NaN`/`Infinity`/overflow bugs.
+- **Day 3+ LLM & API security:** Prompt-injection isolation (LLM output treated strictly as untrusted JSON validated by Zod), server-side rate limiting, daily token/USD spend circuit breaker, and strict RLS/UUID or signed slugs on Supabase public reports.
+
+---
+
+## 8. Planned LLM Cost & Latency Controls (Day 3+)
+
+- Use a low-cost, low-latency model (e.g., `gemini-3.5-flash-lite` or `gemini-4-hydrogen`) strictly for single-shot structured JSON extraction with `maxOutputTokens` capped.
+- Enforce server-side input character limits, per-IP/session hourly rate limits (`RATE_LIMIT_MAX_REQUESTS_PER_HOUR`), and a global daily spend ceiling (`DAILY_LLM_BUDGET_USD`).
+- Graceful degradation: if the LLM endpoint hits rate limits or budget caps, fall back seamlessly to the Day 1 manual calculator.
+
+---
+
+## 9. Preliminary Scaling Considerations (10,000 Reports / Day)
+
+- **Compute & Static Assets:** Landing and catalog pages are statically prerendered/CDN-cached; deterministic cost engine runs in `< 1 ms` per request with zero external database joins needed for the pricing catalog (bundled in-memory).
+- **Database (`~10K` writes/day ≈ `0.12` avg writes/sec):** Easily handled by a single PostgreSQL instance (Supabase). Index `reports(slug)` uniquely and `rate_limits(key, window_start)` with periodic cleanup of expired rate-limit rows.
+- **OG Images & Email:** Cache generated `ImageResponse` cards at the edge (`Cache-Control: public, max-age=86400, immutable` per immutable report snapshot) and dispatch Resend emails asynchronously with idempotency keys and request timeouts.

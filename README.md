@@ -1,0 +1,134 @@
+# TokenWise — LLM Cost Optimizer
+
+**TokenWise** is a free web application built for **Meterline** that helps developers, startup founders, and engineering teams measure and reduce their Large Language Model (LLM) API expenses without compromising task-specific quality requirements. It combines a verified multi-provider rate-card catalog with deterministic workload validation and—starting in Day 2—will compute savings across model downgrades, prompt caching, asynchronous batching, routing, and committed capacity.
+
+---
+
+## Intended Target Users
+
+- **Backend & AI engineers** shipping LLM-powered features who default to flagship models and want clear, task-matched alternatives.
+- **Startup founders & technical leads** auditing monthly API spend before scaling traffic.
+- **Engineering teams** comparing caching rules, batch discounts, and context-length pricing cliffs across providers.
+
+---
+
+## Current Day 1 Functionality (Implemented)
+
+- **Responsive Fintech SaaS Landing Page (`/`):**
+  - Ten-section layout covering hero, clearly labelled illustrative workload preview, six provider categories (no official partnerships claimed), overspend problem analysis, three-step workflow, five optimization strategies, privacy & transparency commitments, accessible five-item FAQ accordion, and final CTA/footer.
+- **Verified Official LLM Pricing Catalog (`src/data/pricing-catalog.ts`, `PRICING_SOURCES.md`):**
+  - **21 calculation-ready models** across **6 providers** (OpenAI, Anthropic, Google Gemini, Mistral AI, DeepSeek, and Groq hosted open-weight), verified `2026-12-17`.
+  - Tracks input/output rates per 1M tokens in USD, cache read/write prices, minimum cacheable prefix lengths, Batch API discounts and non-stacking rules, and conditional context/time thresholds without disguising missing data as `$0`.
+- **Task-Specific Quality Tier Research (`MODEL_TIERS.md`):**
+  - Maps models across six workload task types (`chat`, `classification_extraction`, `summarisation`, `code_generation`, `rag_qa`, `agentic_multi_step`) into `Frontier`, `Capable`, and `Economy` tiers with explicit `Evidence-backed`, `Provisional`, and `Pending research` tags.
+- **Validated Multi-Workload Calculator (`/calculator`):**
+  - Enter up to `10` workloads per session with provider-filtered model selection, monthly requests (`1` to `1,000,000,000`), average input/output tokens (`0` to `2,000,000`, non-zero sum), task type, quality requirement, repeated input prefix `%`, and batch eligibility `%`.
+  - Supports adding/removing rows, loading clearly labelled demonstration data, resetting with accessible confirmation, and a **Review workload** summary using `BigInt` aggregate token math.
+  - Persists valid drafts locally in browser `localStorage` (`tokenwise.workloads.v1`) with schema-version and corruption recovery.
+
+---
+
+## Technology Stack
+
+- **Framework:** Next.js `16.5.3` (App Router, Turbopack)
+- **Language:** TypeScript `5.9.3` (strict mode)
+- **UI & Styling:** React `19.3.1`, Tailwind CSS `4.3.5`, Lucide React `1.94.0`
+- **Validation & Forms:** Zod `4.6.7`, React Hook Form `7.93.0`, `@hookform/resolvers` `7.0.22`
+- **Testing & Quality:** Vitest `5.1.2`, ESLint `9.39.5` (`eslint-config-next`), GitHub Actions CI
+- **Persistence (Day 1):** Browser `localStorage` (no database or API credentials required)
+
+---
+
+## Installation & Local Execution
+
+### Prerequisites
+- Node.js `22.x` LTS (developed on `v22.16.0`)
+- npm `10.x` (developed on `10.9.2`)
+
+### Steps
+```bash
+git clone https://github.com/fawaz165/TokenWise-LLM-Cost-Optimizer.git
+cd "TokenWise-LLM Cost Optimizer"
+npm install
+npm run dev
+```
+Open [http://localhost:3000](http://localhost:3000) in your browser (or [http://localhost:3000/calculator](http://localhost:3000/calculator)).
+
+On Windows, you can also double-click `start-tokenwise.bat` at the repository root to install dependencies if needed, start the dev server, and open `http://localhost:3000`.
+
+### Available npm Scripts
+
+| Script | Command | Purpose |
+| --- | --- | --- |
+| `npm run dev` | `next dev` | Start local development server on port `3000` |
+| `npm run build` | `next build` | Build production bundle and static pages |
+| `npm run start` | `next start` | Serve production build locally |
+| `npm run lint` | `eslint .` | Run Next.js Core Web Vitals & TypeScript ESLint rules |
+| `npm run typecheck` | `next typegen && tsc --noEmit` | Generate Next.js route types and run strict TypeScript check |
+| `npm run test` | `vitest run` | Run all Vitest unit tests once |
+| `npm run test:watch` | `vitest` | Run Vitest in interactive watch mode |
+
+---
+
+## Environment Variables
+
+**Day 1 requires zero external credentials or `.env.local` file.** The application runs completely locally using browser `localStorage`.
+
+See [.env.example](file:///d:/TokenWise-LLM%20Cost%20Optimizer/.env.example) for documented placeholders separating Day 1 (`NEXT_PUBLIC_APP_URL`) from future integrations:
+- **Day 3:** `GEMINI_API_KEY` (server-side natural-language workload extraction)
+- **Day 4+:** Supabase PostgreSQL (`NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`) and Resend (`RESEND_API_KEY`, `EMAIL_FROM`)
+- **Day 5+:** `DAILY_LLM_BUDGET_USD`, `RATE_LIMIT_MAX_REQUESTS_PER_HOUR`
+
+---
+
+## Architecture Overview
+
+See [ARCHITECTURE.md](file:///d:/TokenWise-LLM%20Cost%20Optimizer/ARCHITECTURE.md) for the full system diagram, data flow, server/client boundaries, and scaling design:
+- `src/app/` — App Router routes (`/`, `/calculator`) and global styling
+- `src/components/` — `layout/`, `landing/`, `calculator/`, and `ui/` components
+- `src/data/` — Declarative, verified 21-model pricing catalog
+- `src/lib/` — Pure catalog helpers (`pricing/`), Zod schemas (`validation/`), versioned `localStorage` adapter (`storage/`), and formatting utilities (`utils/`)
+- `src/types/` — Domain interfaces and `z.infer` workload types
+- `tests/` — Vitest unit tests for catalog integrity, workload validation, and storage recovery
+
+---
+
+## Current Limitations (Day 1 Scope)
+
+- **No cost calculation engine yet:** Current monthly/annual spend, model downgrade recommendations, caching/batch savings, routing, and committed capacity math are scheduled for **Day 2**.
+- **No natural-language AI intake yet:** Free-text workload parsing via LLM is scheduled for **Day 3**.
+- **No database, email reports, or shareable URLs yet:** Supabase persistence, Resend emails, Recharts visualizations, OG images, and production rate limiting belong to **Days 4–5**.
+- **Browser-local drafts only:** Day 1 drafts live solely in the user's browser `localStorage`.
+- **Lighthouse audit pending deployment:** Accessibility and responsive checks were performed locally; formal mobile Lighthouse scoring is pending live deployment / Lighthouse run.
+
+---
+
+## Decisions (Genuine Day 1 Trade-Offs)
+
+1. **Package name `"tokenwise"` with preserved folder name:** Kept the user's workspace directory (`TokenWise-LLM Cost Optimizer`) untouched while naming the npm package `"tokenwise"` manually in `package.json`, avoiding `create-next-app` naming failures without moving files.
+2. **Pinned TypeScript `^5.9.3` & ESLint `^9.39.5` over latest `7.x`/`10.x`:** Checking `eslint-config-next@16.5.3` peer dependencies showed `typescript <6.1.0` and `eslint >=9.0.0`, preventing `ERESOLVE` peer conflicts while staying on Next.js 16.5.3 and React 19.3.1.
+3. **Explicit `null` + `FeatureSupportStatus` instead of `$0` defaults:** Missing, unsupported (DeepSeek Batch API, Groq Qwen caching), unverified (Mistral Small/Ministral cache reads), and future-effective (Gemini 4 `2027-01-12` cache write fee) prices are modeled as `null` rather than `0` so the future cost engine cannot silently award fake 100% discounts.
+4. **Server Components by default, Client Components only at interactive leaves:** Landing page sections render as Server Components; `"use client"` is isolated to `Navbar`, `FaqSection`, `WorkloadCalculator`, and `WorkloadCard`.
+5. **Hydration-safe versioned `localStorage` & `BigInt` review sums:** Client drafts hydrate via `queueMicrotask` after mount (avoiding React 19 `set-state-in-effect` cascades and SSR mismatches), invalid edits never overwrite the last valid saved draft, and aggregate token totals use `BigInt` because 10 maximum-size workloads exceed `Number.MAX_SAFE_INTEGER`.
+
+---
+
+## Screenshots (Day 1)
+
+### Landing Page (Desktop & Mobile)
+![TokenWise Landing Page — Desktop](docs/screenshots/landing-desktop.webp)
+![TokenWise Landing Page — Mobile](docs/screenshots/landing-mobile.webp)
+
+### Manual Workload Calculator & Validated Review
+![TokenWise Calculator — Desktop](docs/screenshots/calculator-desktop.webp)
+![TokenWise Calculator — Mobile](docs/screenshots/calculator-mobile.webp)
+![TokenWise Validated Review — Desktop](docs/screenshots/review-desktop.webp)
+![TokenWise Validated Review — Mobile](docs/screenshots/review-mobile.webp)
+
+---
+
+## Pending Sections (Later Days)
+
+- **Demo Video:** *[Pending Day 6 final recording]*
+- **Deployed Production URL (Vercel):** *[Pending Day 5–6 deployment]*
+- **Customer Discovery Findings:** *[Pending 3 real interviews — template prepared in [CUSTOMER_CONVERSATIONS.md](file:///d:/TokenWise-LLM%20Cost%20Optimizer/CUSTOMER_CONVERSATIONS.md)]*
