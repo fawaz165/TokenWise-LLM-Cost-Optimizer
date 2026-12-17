@@ -1,0 +1,107 @@
+"use client";
+
+import { useState } from "react";
+import { ChevronDown } from "lucide-react";
+
+interface FaqItem {
+  id: string;
+  question: string;
+  answer: string;
+}
+
+const FAQ_ITEMS: readonly FaqItem[] = [
+  {
+    id: "data-stored",
+    question: "Is my data stored?",
+    answer:
+      "On Day 1, TokenWise runs locally in your browser without user accounts or a server database. Manual workload entries stay only in your browser's localStorage so drafts survive reloads, and we never store API keys, email addresses, or confidential prompts. In Day 4+, saving or sharing a report by URL or email will be strictly opt-in.",
+  },
+  {
+    id: "accuracy",
+    question: "How accurate is this?",
+    answer:
+      "TokenWise sources base token rates, caching floors, cache write fees, batch discounts, and context-length cliffs directly from official provider rate cards (verified 2026-12-17). All Day 2 financial calculations are deterministic—never estimated by an LLM. However, task quality tiers (Frontier, Capable, Economy) are directional baselines, so always validate any cheaper model against your own eval dataset before switching production traffic.",
+  },
+  {
+    id: "api-keys",
+    question: "Do I need an API key or account to use TokenWise?",
+    answer:
+      "No. TokenWise is free, works without authentication, and never asks for your OpenAI, Anthropic, Google, Mistral, DeepSeek, or Groq API keys. You only enter workload estimates such as monthly request count and average token sizes.",
+  },
+  {
+    id: "strategies",
+    question: "Which optimization levers will the cost engine evaluate?",
+    answer:
+      "The upcoming Day 2 cost engine evaluates five deterministic levers: task-appropriate model downgrades, prompt/context caching (respecting minimum token floors and TTL write costs), asynchronous batch processing or off-peak UTC scheduling, multi-tier request routing, and committed capacity planning.",
+  },
+  {
+    id: "roadmap",
+    question: "What works today versus in upcoming development days?",
+    answer:
+      "Today (Day 1) provides this landing page, the verified 21-model pricing catalog, task-specific model quality tier documentation, and validated manual workload intake on /calculator. The deterministic cost engine ships on Day 2, natural-language intake on Day 3, and saved/shareable reports on Day 4+.",
+  },
+];
+
+export function FaqSection() {
+  const [openId, setOpenId] = useState<string>(FAQ_ITEMS[0]!.id);
+
+  return (
+    <section
+      id="faq"
+      aria-labelledby="faq-heading"
+      className="mx-auto max-w-4xl px-4 py-16 sm:px-6 sm:py-20 lg:px-8"
+    >
+      <div className="text-center">
+        <p className="text-xs font-semibold uppercase tracking-wider text-teal-700">
+          Frequently asked questions
+        </p>
+        <h2
+          id="faq-heading"
+          className="mt-2 text-2xl font-semibold tracking-tight text-slate-900 sm:text-3xl"
+        >
+          Clear answers on privacy, accuracy, and scope
+        </h2>
+      </div>
+
+      <div className="mt-10 divide-y divide-slate-200 rounded-2xl border border-slate-200 bg-white">
+        {FAQ_ITEMS.map((item) => {
+          const isOpen = openId === item.id;
+          const panelId = `faq-panel-${item.id}`;
+          const buttonId = `faq-button-${item.id}`;
+
+          return (
+            <div key={item.id} className="px-6 py-5">
+              <h3>
+                <button
+                  id={buttonId}
+                  type="button"
+                  aria-expanded={isOpen}
+                  aria-controls={panelId}
+                  onClick={() => setOpenId(isOpen ? "" : item.id)}
+                  className="flex w-full items-center justify-between gap-4 rounded-lg text-left text-base font-semibold text-slate-900 transition-colors hover:text-teal-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700"
+                >
+                  <span>{item.question}</span>
+                  <ChevronDown
+                    className={`h-5 w-5 shrink-0 text-slate-500 transition-transform ${
+                      isOpen ? "rotate-180 text-teal-700" : ""
+                    }`}
+                    aria-hidden="true"
+                  />
+                </button>
+              </h3>
+              <div
+                id={panelId}
+                role="region"
+                aria-labelledby={buttonId}
+                hidden={!isOpen}
+                className="mt-3 text-sm leading-relaxed text-slate-600"
+              >
+                {item.answer}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </section>
+  );
+}

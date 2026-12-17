@@ -1,16 +1,40 @@
+import { Footer } from "@/components/layout/Footer";
+import { Navbar } from "@/components/layout/Navbar";
+import { FaqSection } from "@/components/landing/FaqSection";
+import { FinalCtaSection } from "@/components/landing/FinalCtaSection";
+import { HeroSection } from "@/components/landing/HeroSection";
+import { HowItWorksSection } from "@/components/landing/HowItWorksSection";
+import { IllustrativePreview } from "@/components/landing/IllustrativePreview";
+import { PrivacySection } from "@/components/landing/PrivacySection";
+import { ProblemSection } from "@/components/landing/ProblemSection";
+import { ProvidersSection } from "@/components/landing/ProvidersSection";
+import { StrategiesSection } from "@/components/landing/StrategiesSection";
+
 export default function HomePage() {
   return (
-    <main className="mx-auto flex min-h-screen max-w-4xl flex-col items-start justify-center px-6 py-16">
-      <p className="text-sm font-medium uppercase tracking-wider text-teal-700">
-        TokenWise — LLM Cost Optimizer
-      </p>
-      <h1 className="mt-3 text-4xl font-semibold tracking-tight text-slate-900">
-        Spend less on LLMs. Build more.
-      </h1>
-      <p className="mt-4 max-w-2xl text-base text-slate-600">
-        Project foundation initialized (Milestone 1). Full landing page and
-        workload intake calculator follow in upcoming Day 1 milestones.
-      </p>
-    </main>
+    <div className="flex min-h-screen flex-col bg-slate-50 text-slate-900">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-slate-900 focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-white"
+      >
+        Skip to main content
+      </a>
+
+      <Navbar />
+
+      <main id="main-content" className="flex-1">
+        <HeroSection />
+        <IllustrativePreview />
+        <ProvidersSection />
+        <ProblemSection />
+        <HowItWorksSection />
+        <StrategiesSection />
+        <PrivacySection />
+        <FaqSection />
+        <FinalCtaSection />
+      </main>
+
+      <Footer />
+    </div>
   );
 }

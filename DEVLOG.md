@@ -85,3 +85,28 @@ Push Milestone 1 (`f6e2b5d`) to `origin/main`, research official LLM pricing and
 - **Two genuine pricing mistakes caught and corrected:**
   1. **Future-dated Gemini 4 cache-write billing (`2027-01-12`):** The initial catalog populated `cacheWrite.shortTtlPer1M` (`5.0`, `3.75`, `1.875`) on `gemini-4-carbon`, `gemini-4-neon`, and `gemini-4-hydrogen` even though today is `2026-12-17` and Google's cache-write charge does not take effect until `2027-01-12`. Reset `cacheWrite.shortTtlPer1M` to `null` and moved the scheduled rate exclusively to `pricingConditions` (`kind: "upcoming_change"`).
   2. **Stale third-party Groq GPT-OSS rates:** Initial research picked up `$0.15/$0.60` (`gpt-oss-120b`) and `$0.075/$0.30` (`gpt-oss-20b`) from secondary aggregators (`plugsky.com`, `paywithlocus.com`). Direct re-verification against `groq.com/pricing` showed current official rates are `$0.33` input / `$0.17` cached / `$0.71` output for `openai/gpt-oss-120b` and `$0.17` input / `$0.09` cached / `$0.36` output for `openai/gpt-oss-20b`. Updated `src/data/pricing-catalog.ts`, `PRICING_SOURCES.md`, `MODEL_TIERS.md`, and added regression assertions in `tests/pricing-catalog.test.ts`.
+
+---
+
+## 2026-12-17 — Day 1, Milestone 3: Responsive Landing Page & `LANDING_COPY.md`
+
+### Goal
+Build the 10-section fintech-inspired SaaS landing page (`/`), keeping static sections as Server Components and interactive navigation/FAQ as minimal Client Components, and document final landing copy in `LANDING_COPY.md`.
+
+### Architecture & Design Decisions
+1. **Server vs. Client Component boundary:**
+   - Kept `src/app/page.tsx`, `Footer`, `Badge`, `HeroSection`, `IllustrativePreview`, `ProvidersSection`, `ProblemSection`, `HowItWorksSection`, `StrategiesSection`, `PrivacySection`, and `FinalCtaSection` as Server Components so zero unnecessary client JS ships for static sections.
+   - Isolated `"use client"` strictly to `Navbar.tsx` (accessible mobile drawer toggle) and `FaqSection.tsx` (accessible `aria-expanded` / `aria-controls` accordion).
+2. **Live catalog binding without hardcoded provider counts:**
+   - `ProvidersSection` imports `PRICING_PROVIDERS` and `getModelsByProvider()` directly from `@/data/pricing-catalog` and `@/lib/pricing/catalog`, guaranteeing the displayed model counts (`4`, `3`, `4`, `5`, `2`, `3`) stay synchronized with the verified catalog.
+3. **Anti-fabrication & roadmap honesty:**
+   - `IllustrativePreview` is labelled `Illustrative Example Only — Not Verified Customer Results`, `ProvidersSection` explicitly disclaims partnerships/endorsements, and `HowItWorksSection` / `FaqSection` separate Day 1 capabilities from Day 2 cost engine, Day 3 AI intake, and Day 4+ saved/shared reports.
+4. **Navigation note:**
+   - Primary CTA and navbar button link to `/calculator`, which will be implemented in Milestone 4.
+
+### Verification Executed (Milestone 3)
+- `npm run lint` (`eslint .`): Passed (`0` errors, `0` warnings).
+- `npm run typecheck` (`tsc --noEmit`): Passed (`0` errors).
+- `npm run test` (`vitest run`): Passed (`2` test files, `7` tests passed in `1.61s`).
+- `npm run build` (`next build`): Passed (Turbopack compiled in `5.5s`, TypeScript `14.6s`, prerendered `/` and `/_not-found`).
+- Local HTTP probe (`npm run start` -> `http://localhost:3000`): Returned `HTTP 200` with hero headline, `/calculator` CTA link, illustrative disclaimer, all 6 providers, and FAQ questions verified.

@@ -39,3 +39,11 @@
 - **Post-Milestone 2 Official Source Audit (2026-12-17):**
   - *Mistake 1 (Premature effective date):* Recorded Google Gemini 4's scheduled `2027-01-12` `1.25x` cache-write fee as an active `cacheWrite.shortTtlPer1M` number on `2026-12-17`. *Correction:* Set active `shortTtlPer1M` to `null` until `2027-01-12` and kept the upcoming change strictly inside `pricingConditions`, enforced by a unit test.
   - *Mistake 2 (Aggregator drift):* Accepted third-party pricing aggregator numbers for Groq GPT-OSS models (`$0.15/$0.60` and `$0.075/$0.30`) instead of cross-checking `groq.com/pricing` directly, which lists `$0.33/$0.71` (`$0.17` cached) for `openai/gpt-oss-120b` and `$0.17/$0.36` (`$0.09` cached) for `openai/gpt-oss-20b`. *Correction:* Updated all catalog, source, and quality-tier files and added unit test assertions.
+
+### Day 1 — Milestone 3 (2026-12-17)
+
+- **JSX escaping carry-over mistake caught before build:**
+  - *Mistake:* After writing `\$` escapes for Markdown math/KaTeX protection in `PRICING_SOURCES.md` and `MODEL_TIERS.md`, the same `\$11,600` / `` `2026-12-17` `` formatting carried over into `IllustrativePreview.tsx` and `Footer.tsx` JSX text, which would have rendered literal backslashes and backticks in the UI.
+  - *Correction:* Removed backslash escapes in `IllustrativePreview.tsx` and backticks in `Footer.tsx` during code review prior to verification.
+- **Startup timing flake in local verification script:**
+  - A fixed `Start-Sleep -Seconds 3` probe against `npm run start` failed once when Next.js took slightly longer than 3 seconds to bind port `3000`; replaced with a bounded 15-second readiness retry loop that reliably verified `HTTP 200` and rendered HTML assertions.
