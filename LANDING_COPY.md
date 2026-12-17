@@ -14,8 +14,9 @@
 - **Subheadline (16 words, limit `<= 25`):**
   > Discover cheaper models, smarter pricing strategies, and potential API savings without compromising your workload's quality requirements.
 
-- **Primary CTA:** `Calculate my savings` (navigates to `/calculator`)
-- **Secondary CTA:** `How it works` (scrolls to `#how-it-works`)
+- **Primary CTA** `Review my workloads` opens `/calculator`.
+- **Secondary CTA** `See calculator fields` opens `/calculator#workload-guide`.
+- **Closing CTA** `Try the example workload` opens the calculator controls at `/calculator#workload-entries`.
 
 ---
 

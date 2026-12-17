@@ -1,0 +1,157 @@
+import { getModelById, getProviderById } from "@/lib/pricing/catalog";
+import {
+  QUALITY_REQUIREMENT_OPTIONS,
+  TASK_TYPE_OPTIONS,
+} from "@/lib/validation/workload";
+import { formatWholeNumber } from "@/lib/utils/workloads";
+import type { WorkloadList } from "@/types/workload";
+import { Badge } from "@/components/ui/Badge";
+
+interface WorkloadSummaryReviewProps {
+  workloads: WorkloadList;
+}
+
+const TASK_LABELS = new Map(
+  TASK_TYPE_OPTIONS.map((item) => [item.value, item.label]),
+);
+const QUALITY_LABELS = new Map(
+  QUALITY_REQUIREMENT_OPTIONS.map((item) => [item.value, item.label]),
+);
+
+export function WorkloadSummaryReview({
+  workloads,
+}: WorkloadSummaryReviewProps) {
+  const totalMonthlyRequests = workloads.reduce(
+    (sum, w) => sum + w.requestsPerMonth,
+    0,
+  );
+  const totalMonthlyInputTokens = workloads.reduce(
+    (sum, w) => sum + BigInt(w.requestsPerMonth) * BigInt(w.avgInputTokens),
+    0n,
+  );
+  const totalMonthlyOutputTokens = workloads.reduce(
+    (sum, w) => sum + BigInt(w.requestsPerMonth) * BigInt(w.avgOutputTokens),
+    0n,
+  );
+
+  return (
+    <section
+      aria-labelledby="review-heading"
+      className="mt-8 wrap-anywhere rounded-2xl border border-teal-200 bg-white p-6 shadow-sm sm:p-8"
+    >
+      <div className="border-b border-slate-200 pb-5">
+        <h2
+          id="review-heading"
+          tabIndex={-1}
+          ref={(heading) => { heading?.focus(); }}
+          className="scroll-mt-24 text-xl font-semibold tracking-tight text-slate-900"
+        >
+          Validated workloads ({workloads.length})
+        </h2>
+      </div>
+
+      <div className="mt-6 grid gap-4 sm:grid-cols-3">
+        <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-4">
+          <p className="text-xs font-medium uppercase tracking-wider text-slate-500">
+            Total Monthly Requests
+          </p>
+          <p className="mt-1 text-2xl font-semibold tabular-nums text-slate-900">
+            {formatWholeNumber(totalMonthlyRequests)}
+          </p>
+        </div>
+        <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-4">
+          <p className="text-xs font-medium uppercase tracking-wider text-slate-500">
+            Monthly Input Volume
+          </p>
+          <p className="mt-1 text-2xl font-semibold tabular-nums text-slate-900">
+            {totalMonthlyInputTokens.toLocaleString("en-US")} tokens
+          </p>
+        </div>
+        <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-4">
+          <p className="text-xs font-medium uppercase tracking-wider text-slate-500">
+            Monthly Output Volume
+          </p>
+          <p className="mt-1 text-2xl font-semibold tabular-nums text-slate-900">
+            {totalMonthlyOutputTokens.toLocaleString("en-US")} tokens
+          </p>
+        </div>
+      </div>
+
+      <div className="mt-6 space-y-4">
+        {workloads.map((workload, idx) => {
+          const provider = getProviderById(workload.providerId);
+          const model = getModelById(workload.providerId, workload.modelId);
+          const monthlyInput =
+            workload.requestsPerMonth * workload.avgInputTokens;
+          const monthlyOutput =
+            workload.requestsPerMonth * workload.avgOutputTokens;
+
+          return (
+            <article
+              key={workload.id}
+              className="rounded-xl border border-slate-200 bg-slate-50/40 p-4 sm:p-5"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h3 className="text-sm font-semibold text-slate-900">
+                    {workload.name && workload.name.length > 0
+                      ? workload.name
+                      : `Workload ${idx + 1}`}{" "}
+                    <span className="font-mono text-xs font-normal text-slate-500">
+                      ({workload.id})
+                    </span>
+                  </h3>
+                  <p className="mt-0.5 text-xs text-slate-600">
+                    {provider?.displayName ?? workload.providerId} •{" "}
+                    {model?.displayName ?? workload.modelId} (
+                    <code>{workload.modelId}</code>)
+                  </p>
+                </div>
+
+                <div className="flex flex-wrap gap-2">
+                  <Badge variant="neutral">
+                    {TASK_LABELS.get(workload.taskType) ?? workload.taskType}
+                  </Badge>
+                  <Badge variant="teal">
+                    {QUALITY_LABELS.get(workload.qualityRequirement) ??
+                      workload.qualityRequirement}
+                  </Badge>
+                </div>
+              </div>
+
+              <dl className="mt-4 grid grid-cols-2 gap-3 text-xs sm:grid-cols-4">
+                <div>
+                  <dt className="text-slate-500">Requests / mo</dt>
+                  <dd className="mt-0.5 font-semibold tabular-nums text-slate-900">
+                    {formatWholeNumber(workload.requestsPerMonth)}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-slate-500">Avg tokens (in / out)</dt>
+                  <dd className="mt-0.5 font-semibold tabular-nums text-slate-900">
+                    {formatWholeNumber(workload.avgInputTokens)} /{" "}
+                    {formatWholeNumber(workload.avgOutputTokens)}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-slate-500">Repeated prefix / Batch</dt>
+                  <dd className="mt-0.5 font-semibold tabular-nums text-slate-900">
+                    {workload.repeatedPrefixPercent}% /{" "}
+                    {workload.batchEligiblePercent}%
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-slate-500">Monthly token volume</dt>
+                  <dd className="mt-0.5 font-semibold tabular-nums text-slate-900">
+                    {formatWholeNumber(monthlyInput)} in /{" "}
+                    {formatWholeNumber(monthlyOutput)} out
+                  </dd>
+                </div>
+              </dl>
+            </article>
+          );
+        })}
+      </div>
+    </section>
+  );
+}

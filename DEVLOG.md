@@ -110,3 +110,17 @@ Build the 10-section fintech-inspired SaaS landing page (`/`), keeping static se
 - `npm run test` (`vitest run`): Passed (`2` test files, `7` tests passed in `1.61s`).
 - `npm run build` (`next build`): Passed (Turbopack compiled in `5.5s`, TypeScript `14.6s`, prerendered `/` and `/_not-found`).
 - Local HTTP probe (`npm run start` -> `http://localhost:3000`): Returned `HTTP 200` with hero headline, `/calculator` CTA link, illustrative disclaimer, all 6 providers, and FAQ questions verified.
+
+## 2026-12-17 — Day 1, Milestone 4: Manual workload calculator
+
+- The approved Milestone 3 push returned `Everything up-to-date`. A fresh fetch and remote ref query confirmed `origin/main` at `a834ccd8556c84726fdf099e75139202811b4dd4`. The remote commit tree contained `LANDING_COPY.md`, the landing route, and all eight landing components. The local and remote branches were 0 ahead and 0 behind before the Milestone 4 commit.
+- `/calculator` uses the existing catalog for provider and model choices, with the first matching model selected when the provider changes. The Zod schema validates every workload, including pair membership and unique IDs across rows. Review renders the validated records and request and token volumes. Aggregate token counts use integer arithmetic because ten maximum-size workloads can exceed JavaScript's safe integer range.
+- Input limits per draft are 1–10 workloads, 1–1,000,000,000 monthly requests per workload, and 0–2,000,000 whole tokens for each input/output field with at least one nonzero token field. Percentages accept decimals from 0–100. Names are optional and limited to 80 characters. Internal IDs are required, unique, and limited to 64 characters.
+- The version 1 envelope at `tokenwise.workloads.v1` loads after hydration. Only valid edits replace the saved draft. Successful reset removes the stored draft and restores one starter row. Invalid or unsupported saved data shows a recovery notice. Blocked storage leaves editing and review usable in memory. Loading the example replaces the current draft.
+- Landing buttons now open the calculator, its field guide, or its workload controls. Section navigation still makes the provider and methodology sections accessible from both pages.
+
+### Verification
+
+- Lint, standalone TypeScript check, Vitest (21 tests in 4 files), production build, and working-tree and staged whitespace checks passed. Next.js prerendered both `/` and `/calculator`.
+- Production Chrome at 1440 × 1000 and mobile emulation at 390 × 844 followed all six visible calculator links per viewport. It exercised all six provider filters, add/remove, example loading, field error focus, Enter-to-review, edits after review, reload, and reset. The example review showed 2,250,000 monthly requests across two workloads.
+- Browser checks recovered from malformed JSON and allowed editing and review when the LocalStorage getter threw. The final production run reported zero console errors and no horizontal overflow on either page at 320, 390, 768, or 1440 CSS pixels. Full-page screenshots captured both pages and the example review at desktop and mobile sizes.

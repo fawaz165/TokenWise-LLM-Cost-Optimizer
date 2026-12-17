@@ -47,3 +47,10 @@
   - *Correction:* Removed backslash escapes in `IllustrativePreview.tsx` and backticks in `Footer.tsx` during code review prior to verification.
 - **Startup timing flake in local verification script:**
   - A fixed `Start-Sleep -Seconds 3` probe against `npm run start` failed once when Next.js took slightly longer than 3 seconds to bind port `3000`; replaced with a bounded 15-second readiness retry loop that reliably verified `HTTP 200` and rendered HTML assertions.
+
+### Day 1 — Milestone 4 (2026-12-17)
+
+- Reviewing the calculator draft exposed a persistence flaw. Reset cleared the key and then the autosave effect could write the default row back. The updated component waits for client hydration and saves only after an edit. The storage regression test checks that an invalid write attempt preserves the previous valid draft.
+- The draft also kept the review summary visible while editable data changed. The submitted values now drive the display, and the next edit dismisses the summary. Checking the maximum inputs also exposed that aggregate token volumes can exceed JavaScript's safe integer range, so the review sums those quantities with `BigInt`.
+- Vitest's forked workers and the Next.js development worker failed to spawn inside the Windows sandbox with `EPERM`. Running the existing commands with the required permissions let the workers start without modifying project configuration.
+- The first production Chrome pass exercised add, remove, filtering, invalid-input focus, keyboard review, reload, reset, and storage recovery. Its console captured a 404 for Chrome's automatic favicon request. Added a favicon using the terminal mark from the site navigation.
