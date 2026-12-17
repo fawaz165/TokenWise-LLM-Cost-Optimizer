@@ -21,7 +21,9 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" className={inter.variable}>
-      <body className="min-h-screen antialiased">{children}</body>
+      <body suppressHydrationWarning className="min-h-screen antialiased">
+        {children}
+      </body>
     </html>
   );
 }

@@ -167,3 +167,7 @@ Push Milestone 4 (`28b47b9`) to `origin/main`, finalize GitHub Actions CI (`.git
 ### Day 1 Closeout (2026-12-17)
 - Author confirmed approximately 3 hours of total Day 1 work (planning, AI-assisted development, reviewing, debugging, and testing) and finalized `BUILD_LOG.md`.
 - Day 1 closed cleanly on `main`; Day 2 remains unstarted awaiting explicit user approval.
+
+### Browser Extension Hydration Fix (2026-12-17)
+- **Cause:** Browser testing with the Grammarly extension installed injected `data-new-gr-c-s-check-loaded` and `data-gr-ext-installed` onto `<body>` before React hydration, triggering a Next.js dev hydration mismatch overlay at `src/app/layout.tsx:24`.
+- **Fix:** Added `suppressHydrationWarning` to `<body>` in `src/app/layout.tsx` (scoped strictly to `<body>` attributes so child hydration mismatches inside application components remain checked).
