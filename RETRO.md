@@ -27,3 +27,12 @@
   - Avoided blindly installing `latest` unpinned packages by checking `eslint-config-next@16.5.3` peer dependencies first; discovered `typescript@7.0.2` fell outside `>=4.8.4 <6.1.0` and pinned `typescript@^5.9.3` alongside `eslint@^9.39.5`.
   - Caught and fixed a Vitest CJS/ESM config loader warning (`vitest.config.ts` -> `vitest.config.mts`) after reading the actual `vitest run` output.
   - Verified `npm run build` in an environment able to reach `fonts.googleapis.com` after `next/font/google` failed in the network-isolated sandbox, and documented the exact constraint in `DEVLOG.md` rather than masking it.
+
+### Day 1 — Milestone 2 (2026-12-17)
+
+- **Preventing cross-provider assumption bugs:**
+  - *Risk caught:* A naive pricing table often assumes every provider offers a 50% Batch API that stacks with prompt caching and shares uniform context rules.
+  - *Correction from live research:* Verified that DeepSeek has **no Batch API** (using Off-Peak UTC windows instead), Groq's Batch and caching discounts **do not stack**, OpenAI enforces a **whole-request** `272K` cliff, Anthropic Haiku 5.5 steps up `5x` above `100K`, and Gemini 4 removes the `>200K` cliff while adding a `2,050`-token trailing multi-turn cache window.
+- **Resolving conflicting search snippets instead of guessing:**
+  - *Mistake/ambiguity encountered:* Early OpenAI search results showed `$0.10` vs. `$0.20` for `gpt-6.2-sol` cached input, and Mistral third-party summaries listed `$0.015` / `$0.01` for Small 4 / Ministral caching while Mistral's own rate summary omitted them.
+  - *Correction:* Ran targeted follow-up searches to confirm OpenAI's `$0.10/1M` cached read (`$2.50/1M` 30m cache write) for `gpt-6.2-sol`, and left Mistral Small 4 / Ministral caching as `unverified` (`null`) rather than trusting unconfirmed third-party values. Also excluded `Claude Fable 5.2` from the executable catalog because its exact API `modelId` could not be verified.

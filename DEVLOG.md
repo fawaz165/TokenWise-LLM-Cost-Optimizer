@@ -50,3 +50,32 @@ Initialize the Next.js App Router repository with strict TypeScript, Tailwind CS
 - `npx next typegen` + `npm run typecheck` (`tsc --noEmit`): Passed (0 errors).
 - `npm run build` (`next build`): Passed (Turbopack compiled in 1096ms; static routes `/` and `/_not-found`).
 - Local server check (`npm run start` on `http://localhost:3000`): Returned `HTTP 200` with `TokenWise` rendered.
+
+---
+
+## 2026-12-17 — Day 1, Milestone 2: Official LLM Pricing & Model Tier Research
+
+### Goal
+Push Milestone 1 (`f6e2b5d`) to `origin/main`, research official LLM pricing and task-specific benchmark evidence across six providers as of `2026-12-17`, build a strongly typed pricing catalog without implementing the cost engine yet, write `PRICING_SOURCES.md` and `MODEL_TIERS.md`, and add catalog integrity tests.
+
+### Actions & Decisions
+1. **GitHub Sync (`f6e2b5d`):**
+   - `git push -u origin main` failed inside the network-isolated sandbox (`Could not resolve host: github.com`), then succeeded outside the sandbox, syncing `f6e2b5d` on `main` and `origin/main`.
+2. **Typed Pricing Catalog Design (`src/types/pricing.ts`, `src/data/pricing-catalog.ts`, `src/lib/pricing/catalog.ts`):**
+   - Populated `21` calculation-ready models across `6` providers (`openai` 4, `anthropic` 3, `google` 4, `mistral` 5, `deepseek` 2, `groq` 3).
+   - Represented missing/unsupported/unverified pricing explicitly via `FeatureSupportStatus` (`"supported" | "unsupported" | "unverified"`) and `null` values instead of `0`.
+   - Modeled provider-specific nuances as structured `pricingConditions` rather than flattening them: OpenAI's `272K` whole-request cliff, Anthropic Haiku 5.5's `100K` prompt step-up, Google Gemini 4's `4,096`-token implicit cache floor + `2,050`-token trailing window + upcoming `2027-01-12` `1.25x` cache write billing, Mistral's `+10%` regional surcharge and promotional/list variance, DeepSeek's Peak vs. Off-Peak UTC windows (and lack of Batch API), and Groq's non-stacking Batch + caching policy.
+3. **Strict Anti-Fabrication Gaps Handled:**
+   - **DeepSeek:** Exposed only `2` active models (`deepseek-v4-pro`, `deepseek-flash`) and no Batch API (`batchSupport: "unsupported"`); documented the 2-tier limitation instead of inventing a third model or fake 50% batch discount.
+   - **Anthropic `Claude Fable 5.2`:** Excluded from `PRICING_MODELS` because its exact API `modelId` was not verified in official model docs.
+   - **Mistral Small 4 / Ministral 3 caching:** Marked `cacheSupport: "unverified"` (`null`) where Mistral's own rate table omitted cached prices, despite third-party tracker estimates.
+   - **Groq `qwen/qwen3.8-27b`:** Marked caching `"unsupported"` and batch `"unverified"` based on Groq pricing/batch docs; Llama self-serve models excluded because Groq moved them to Enterprise/Contact Sales.
+4. **Task-Specific Quality Tiers (`MODEL_TIERS.md`):**
+   - Mapped models into `Frontier`, `Capable`, and `Economy` across all six workload task types (`chat`, `classification_extraction`, `summarisation`, `code_generation`, `rag_qa`, `agentic_multi_step`), distinguishing `Evidence-backed`, `Provisional`, and `Pending research` placements.
+
+### Verification Executed (Milestone 2)
+- `npm run lint` (`eslint .`): Passed (`0` errors, `0` warnings).
+- `npm run typecheck` (`tsc --noEmit`): Passed (`0` errors).
+- `npm run test` (`vitest run`): Passed (`2` test files, `6` tests passed in `946ms` — `tests/smoke.test.ts` + `tests/pricing-catalog.test.ts`).
+- `npm run build` (`next build`): Passed (Turbopack compiled in `1494ms`; TypeScript finished in `4.9s`; prerendered static `/` and `/_not-found`).
+- `git diff --check`: Passed (`0` whitespace/conflict errors).
