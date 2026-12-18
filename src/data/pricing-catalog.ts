@@ -1,7 +1,7 @@
 import type { ModelPricingEntry, PricingProvider } from "@/types/pricing";
 
 /**
- * Verified provider metadata as of 2026-12-17.
+ * Verified provider metadata as of 2026-12-18.
  * Sources are traced in PRICING_SOURCES.md.
  */
 export const PRICING_PROVIDERS: readonly PricingProvider[] = [
@@ -10,7 +10,7 @@ export const PRICING_PROVIDERS: readonly PricingProvider[] = [
     displayName: "OpenAI",
     category: "proprietary",
     officialPricingUrl: "https://openai.com/api/pricing/",
-    verifiedAt: "2026-12-17",
+    verifiedAt: "2026-12-18",
     notes:
       "Standard GPT-6 series pricing applies up to 272,000 input tokens. Crossing 272K triggers whole-request long-context pricing. Prompt caching requires >= 1,024 tokens and bills cache writes by TTL (30m 1.25x, 12h 2.5x).",
   },
@@ -19,7 +19,7 @@ export const PRICING_PROVIDERS: readonly PricingProvider[] = [
     displayName: "Anthropic",
     category: "proprietary",
     officialPricingUrl: "https://claude.com/pricing",
-    verifiedAt: "2026-12-17",
+    verifiedAt: "2026-12-18",
     notes:
       "Claude 5.5 models share a 1M context window and 512-token minimum cacheable prefix. Batch API provides a flat 50% discount and stacks with prompt caching. Haiku 5.5 steps up above 100K input tokens.",
   },
@@ -28,16 +28,16 @@ export const PRICING_PROVIDERS: readonly PricingProvider[] = [
     displayName: "Google Gemini",
     category: "proprietary",
     officialPricingUrl: "https://ai.google.dev/gemini-api/docs/pricing",
-    verifiedAt: "2026-12-17",
+    verifiedAt: "2026-12-18",
     notes:
-      "Gemini 4 models use flat per-token pricing across the full 1M context window (no >200K surcharge) and implicit caching with a 4,096-token floor (cache write 1.25x billing scheduled for 2027-01-12). Gemini 3.5 Flash-Lite uses explicit caching with storage fees.",
+      "Gemini 4 models use flat per-token pricing across the full 1,048,576-token unified context window (no >200K surcharge) and implicit caching with a 4,096-token floor (cache write 1.25x billing scheduled for 2027-01-12). Gemini 3.5 Flash-Lite uses explicit caching with storage fees.",
   },
   {
     id: "mistral",
     displayName: "Mistral AI",
     category: "proprietary",
     officialPricingUrl: "https://mistral.ai/pricing",
-    verifiedAt: "2026-12-17",
+    verifiedAt: "2026-12-18",
     notes:
       "Batch API cuts standard rates by 50%. Automatic prompt caching uses 64-token blocks at 10% of base input where enabled. Regional EU/US endpoints add +10%, and Priority SLA adds a 1.75x multiplier.",
   },
@@ -46,7 +46,7 @@ export const PRICING_PROVIDERS: readonly PricingProvider[] = [
     displayName: "DeepSeek",
     category: "proprietary",
     officialPricingUrl: "https://api-docs.deepseek.com/quick_start/pricing",
-    verifiedAt: "2026-12-17",
+    verifiedAt: "2026-12-18",
     notes:
       "DeepSeek exposes two active V4 API models (deepseek-v4-pro and deepseek-flash) rather than three tiers, and offers no dedicated Batch API endpoint. Cost savings for async workloads come from off-peak UTC scheduling (50% off peak rates) and automatic disk context caching.",
   },
@@ -55,14 +55,14 @@ export const PRICING_PROVIDERS: readonly PricingProvider[] = [
     displayName: "Groq",
     category: "hosted-open-weight",
     officialPricingUrl: "https://groq.com/pricing",
-    verifiedAt: "2026-12-17",
+    verifiedAt: "2026-12-18",
     notes:
       "Hosted open-weight inference on LPUs. GPT-OSS models support 50% automatic prompt caching and 50% Batch API discounts, but Batch and caching discounts do not stack. Llama self-serve rates shifted to Enterprise/Contact Sales.",
   },
 ] as const;
 
 /**
- * Verified model pricing entries as of 2026-12-17 (USD per 1M tokens).
+ * Verified model pricing entries as of 2026-12-18 (USD per 1M tokens).
  * Missing or unverified fields use `null` + explicit status rather than `0`.
  */
 export const PRICING_MODELS: readonly ModelPricingEntry[] = [
@@ -111,7 +111,7 @@ export const PRICING_MODELS: readonly ModelPricingEntry[] = [
       },
     ],
     sourceUrl: "https://openai.com/api/pricing/",
-    verifiedAt: "2026-12-17",
+    verifiedAt: "2026-12-18",
   },
   {
     providerId: "openai",
@@ -155,7 +155,7 @@ export const PRICING_MODELS: readonly ModelPricingEntry[] = [
       },
     ],
     sourceUrl: "https://openai.com/api/pricing/",
-    verifiedAt: "2026-12-17",
+    verifiedAt: "2026-12-18",
   },
   {
     providerId: "openai",
@@ -199,7 +199,7 @@ export const PRICING_MODELS: readonly ModelPricingEntry[] = [
       },
     ],
     sourceUrl: "https://openai.com/api/pricing/",
-    verifiedAt: "2026-12-17",
+    verifiedAt: "2026-12-18",
   },
   {
     providerId: "openai",
@@ -243,7 +243,7 @@ export const PRICING_MODELS: readonly ModelPricingEntry[] = [
       },
     ],
     sourceUrl: "https://openai.com/api/pricing/",
-    verifiedAt: "2026-12-17",
+    verifiedAt: "2026-12-18",
   },
 
   // =========================================================================
@@ -281,7 +281,7 @@ export const PRICING_MODELS: readonly ModelPricingEntry[] = [
     maxOutputTokens: 128_000,
     pricingConditions: [],
     sourceUrl: "https://claude.com/pricing",
-    verifiedAt: "2026-12-17",
+    verifiedAt: "2026-12-18",
   },
   {
     providerId: "anthropic",
@@ -315,7 +315,7 @@ export const PRICING_MODELS: readonly ModelPricingEntry[] = [
     maxOutputTokens: 128_000,
     pricingConditions: [],
     sourceUrl: "https://claude.com/pricing",
-    verifiedAt: "2026-12-17",
+    verifiedAt: "2026-12-18",
   },
   {
     providerId: "anthropic",
@@ -359,7 +359,7 @@ export const PRICING_MODELS: readonly ModelPricingEntry[] = [
       },
     ],
     sourceUrl: "https://claude.com/pricing",
-    verifiedAt: "2026-12-17",
+    verifiedAt: "2026-12-18",
   },
 
   // =========================================================================
@@ -387,24 +387,24 @@ export const PRICING_MODELS: readonly ModelPricingEntry[] = [
     },
     minCacheableTokens: 4096,
     cacheEligibilityNotes:
-      "Implicit caching only; requires >= 4,096 input tokens and recomputes a 2,050-token trailing multi-turn window. Cache read is 0.05x ($0.20/1M). Future 1.25x cache write billing begins 2027-01-12 (not applied as of 2026-12-17).",
+      "Implicit caching only; requires >= 4,096 input tokens and recomputes a 2,050-token trailing multi-turn window. Cache read is 0.05x ($0.20/1M). Future 1.25x cache write billing begins 2027-01-12 (not applied as of 2026-12-18).",
     batchSupport: "supported",
     batchInputPer1M: 2.0,
     batchOutputPer1M: 10.0,
     batchStacksWithCache: true,
     batchNotes:
       "Batch API reduces standard input and output (including thinking tokens) by 50% within 24h; cache hits in batch retain caching savings.",
-    contextWindowTokens: 1_000_000,
-    maxOutputTokens: 1_000_000,
+    contextWindowTokens: 1_048_576,
+    maxOutputTokens: 65_536,
     pricingConditions: [
       {
         kind: "upcoming_change",
         summary:
-          "Effective 2027-01-12 (not active as of 2026-12-17): Gemini 4 cache writes will bill at 1.25x service-tier base input ($5.00/1M for Carbon) with a minimum 5-minute TTL unless opted out.",
+          "Effective 2027-01-12 (not active as of 2026-12-18): Gemini 4 cache writes will bill at 1.25x service-tier base input ($5.00/1M for Carbon) with a minimum 5-minute TTL unless opted out. Synchronous max output is 65,536 tokens (up to 1,048,576 via background long decode).",
       },
     ],
     sourceUrl: "https://ai.google.dev/gemini-api/docs/pricing",
-    verifiedAt: "2026-12-17",
+    verifiedAt: "2026-12-18",
   },
   {
     providerId: "google",
@@ -428,24 +428,24 @@ export const PRICING_MODELS: readonly ModelPricingEntry[] = [
     },
     minCacheableTokens: 4096,
     cacheEligibilityNotes:
-      "Implicit caching only; >= 4,096-token floor and 2,050-token trailing recompute window. Cache read is 0.05x ($0.15/1M). Future 1.25x cache write billing begins 2027-01-12 (not applied as of 2026-12-17).",
+      "Implicit caching only; >= 4,096-token floor and 2,050-token trailing recompute window. Cache read is 0.05x ($0.15/1M). Future 1.25x cache write billing begins 2027-01-12 (not applied as of 2026-12-18).",
     batchSupport: "supported",
     batchInputPer1M: 1.5,
     batchOutputPer1M: 7.5,
     batchStacksWithCache: true,
     batchNotes:
       "Batch API reduces standard input and output (including thinking tokens) by 50%.",
-    contextWindowTokens: 1_000_000,
-    maxOutputTokens: 1_000_000,
+    contextWindowTokens: 1_048_576,
+    maxOutputTokens: 65_536,
     pricingConditions: [
       {
         kind: "upcoming_change",
         summary:
-          "Effective 2027-01-12 (not active as of 2026-12-17): Gemini 4 cache writes will bill at 1.25x base input ($3.75/1M).",
+          "Effective 2027-01-12 (not active as of 2026-12-18): Gemini 4 cache writes will bill at 1.25x base input ($3.75/1M). Synchronous max output is 65,536 tokens (up to 1,048,576 via background long decode).",
       },
     ],
     sourceUrl: "https://ai.google.dev/gemini-api/docs/pricing",
-    verifiedAt: "2026-12-17",
+    verifiedAt: "2026-12-18",
   },
   {
     providerId: "google",
@@ -469,24 +469,24 @@ export const PRICING_MODELS: readonly ModelPricingEntry[] = [
     },
     minCacheableTokens: 4096,
     cacheEligibilityNotes:
-      "Implicit caching only; >= 4,096-token floor and 2,050-token trailing recompute window. Cache read is 0.05x ($0.075/1M). Future 1.25x cache write billing begins 2027-01-12 (not applied as of 2026-12-17).",
+      "Implicit caching only; >= 4,096-token floor and 2,050-token trailing recompute window. Cache read is 0.05x ($0.075/1M). Future 1.25x cache write billing begins 2027-01-12 (not applied as of 2026-12-18).",
     batchSupport: "supported",
     batchInputPer1M: 0.75,
     batchOutputPer1M: 3.75,
     batchStacksWithCache: true,
     batchNotes:
       "Batch API reduces standard input and output (including thinking tokens) by 50%.",
-    contextWindowTokens: 1_000_000,
-    maxOutputTokens: 1_000_000,
+    contextWindowTokens: 1_048_576,
+    maxOutputTokens: 65_536,
     pricingConditions: [
       {
         kind: "upcoming_change",
         summary:
-          "Effective 2027-01-12 (not active as of 2026-12-17): Gemini 4 cache writes will bill at 1.25x base input ($1.875/1M).",
+          "Effective 2027-01-12 (not active as of 2026-12-18): Gemini 4 cache writes will bill at 1.25x base input ($1.875/1M). Synchronous max output is 65,536 tokens (up to 1,048,576 via background long decode).",
       },
     ],
     sourceUrl: "https://ai.google.dev/gemini-api/docs/pricing",
-    verifiedAt: "2026-12-17",
+    verifiedAt: "2026-12-18",
   },
   {
     providerId: "google",
@@ -517,10 +517,10 @@ export const PRICING_MODELS: readonly ModelPricingEntry[] = [
     batchNotes:
       "Batch API provides a 50% discount across input and output/thinking tokens.",
     contextWindowTokens: 1_048_576,
-    maxOutputTokens: null,
+    maxOutputTokens: 64_000,
     pricingConditions: [],
     sourceUrl: "https://ai.google.dev/gemini-api/docs/pricing",
-    verifiedAt: "2026-12-17",
+    verifiedAt: "2026-12-18",
   },
 
   // =========================================================================
@@ -566,7 +566,7 @@ export const PRICING_MODELS: readonly ModelPricingEntry[] = [
       },
     ],
     sourceUrl: "https://mistral.ai/pricing",
-    verifiedAt: "2026-12-17",
+    verifiedAt: "2026-12-18",
   },
   {
     providerId: "mistral",
@@ -599,7 +599,7 @@ export const PRICING_MODELS: readonly ModelPricingEntry[] = [
       },
     ],
     sourceUrl: "https://mistral.ai/pricing",
-    verifiedAt: "2026-12-17",
+    verifiedAt: "2026-12-18",
   },
   {
     providerId: "mistral",
@@ -631,7 +631,7 @@ export const PRICING_MODELS: readonly ModelPricingEntry[] = [
       },
     ],
     sourceUrl: "https://mistral.ai/pricing",
-    verifiedAt: "2026-12-17",
+    verifiedAt: "2026-12-18",
   },
   {
     providerId: "mistral",
@@ -663,7 +663,7 @@ export const PRICING_MODELS: readonly ModelPricingEntry[] = [
       },
     ],
     sourceUrl: "https://mistral.ai/pricing",
-    verifiedAt: "2026-12-17",
+    verifiedAt: "2026-12-18",
   },
   {
     providerId: "mistral",
@@ -695,7 +695,7 @@ export const PRICING_MODELS: readonly ModelPricingEntry[] = [
       },
     ],
     sourceUrl: "https://mistral.ai/pricing",
-    verifiedAt: "2026-12-17",
+    verifiedAt: "2026-12-18",
   },
 
   // =========================================================================
@@ -736,7 +736,7 @@ export const PRICING_MODELS: readonly ModelPricingEntry[] = [
       },
     ],
     sourceUrl: "https://api-docs.deepseek.com/quick_start/pricing",
-    verifiedAt: "2026-12-17",
+    verifiedAt: "2026-12-18",
   },
   {
     providerId: "deepseek",
@@ -773,7 +773,7 @@ export const PRICING_MODELS: readonly ModelPricingEntry[] = [
       },
     ],
     sourceUrl: "https://api-docs.deepseek.com/quick_start/pricing",
-    verifiedAt: "2026-12-17",
+    verifiedAt: "2026-12-18",
   },
 
   // =========================================================================
@@ -805,7 +805,7 @@ export const PRICING_MODELS: readonly ModelPricingEntry[] = [
     maxOutputTokens: 65_536,
     pricingConditions: [],
     sourceUrl: "https://groq.com/pricing",
-    verifiedAt: "2026-12-17",
+    verifiedAt: "2026-12-18",
   },
   {
     providerId: "groq",
@@ -833,7 +833,7 @@ export const PRICING_MODELS: readonly ModelPricingEntry[] = [
     maxOutputTokens: 65_536,
     pricingConditions: [],
     sourceUrl: "https://groq.com/pricing",
-    verifiedAt: "2026-12-17",
+    verifiedAt: "2026-12-18",
   },
   {
     providerId: "groq",
@@ -861,6 +861,6 @@ export const PRICING_MODELS: readonly ModelPricingEntry[] = [
     maxOutputTokens: 16_384,
     pricingConditions: [],
     sourceUrl: "https://groq.com/pricing",
-    verifiedAt: "2026-12-17",
+    verifiedAt: "2026-12-18",
   },
 ] as const;

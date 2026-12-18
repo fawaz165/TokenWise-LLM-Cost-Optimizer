@@ -67,3 +67,13 @@
   - *PowerShell CLI quoting trap in Lighthouse:* Unquoted `--only-categories=performance,accessibility,best-practices,seo` in PowerShell 5.1 splits on commas into separate arguments, producing an empty `categories: {}` JSON output. Removing the unquoted comma flag yielded the full mobile Lighthouse scores (`82`/`83` Performance, `100` Accessibility, `100` Best Practices, `100` SEO).
   - *Visual inspection caught screenshot artifacts:* First capture pass on port `3000` picked up a Next.js dev indicator badge (`N`) and captured before React hydrated the 2nd demo card; switching to an isolated production port (`3005`) and polling for `example-coding-assistant` produced clean `Validated workloads (2)` desktop and mobile screenshots.
 - **Day 1 Retrospective Closeout (2026-12-17):** Confirmed ~3 hours worked and finalized the Day 1 `BUILD_LOG.md` entry reflecting genuine AI-assisted debugging across dependency compatibility, official pricing verification, React hydration, Zod typing, Chrome DevTools connectivity, and CI lockfile synchronization.
+
+### Day 2 — Milestone 1 (2026-12-18)
+
+- **Catching over-optimistic Day 1 Gemini output limits during Day 2 re-audit:**
+  - *Mistake from Day 1:* `gemini-4-carbon`, `gemini-4-neon`, and `gemini-4-hydrogen` initially stored `contextWindowTokens: 1_000_000` and `maxOutputTokens: 1_000_000`, while `gemini-3.5-flash-lite` had `maxOutputTokens: null`.
+  - *Correction:* Re-auditing official Google/DeepMind specs showed `1,048,576` unified context, a **`65,536` synchronous max output cap** on Gemini 4 (with 1M decode reserved for background long-decode mode), and **`64,000`** max output on `gemini-3.5-flash-lite`. Updating these prevents the engine from falsely accepting 200K-token synchronous output workloads on Gemini 4.
+- **Exact `BigInt` pico-USD arithmetic vs. floating-point currency drift:**
+  - *Engineering decision:* Rather than dividing `tokens / 1_000_000 * price` in IEEE-754 floats (which loses integer exactness above `9.007e15` tokens and introduces binary float noise like `0.30000000000000004`), scaling `pricePer1M` to integer `microUsd` (`10^-6`) makes `tokens * microUsdPer1M` an exact `BigInt` in `picoUsd` (`10^-12` USD), with a dedicated JSON-safe DTO serializer for future Day 3–4 APIs.
+- **Engine caught a test expectation oversight on OpenAI's `272K` cliff:**
+  - In the `10`-workload `BigInt` volume test (`1,000,000` input tokens on `gpt-6-luna`), our initial hand-calculation mistakenly used the `<= 272K` standard rate (`$0.10/$0.50` -> `$1.05B/mo`) instead of the `> 272K` long-context rate (`$0.20/$0.75` -> `$2.075B/mo`). The engine's threshold resolver fired correctly and exposed the arithmetic oversight in the test assertion.

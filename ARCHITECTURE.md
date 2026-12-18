@@ -1,6 +1,6 @@
 # TokenWise — System Architecture (`ARCHITECTURE.md`)
 
-**Status:** Day 1 Foundation Implemented; Days 2–5 Layers Planned  
+**Status:** Day 2 Milestone 1 (Baseline Cost Engine) Implemented; Optimization Strategies & Days 3–5 Layers Planned
 **Client:** Meterline
 
 ---
@@ -13,17 +13,21 @@ Day 1 establishes a cleanly layered Next.js App Router application with zero ext
   - `/` (`src/app/page.tsx`): Static Server Component landing page composed of 10 sections (`HeroSection`, `IllustrativePreview`, `ProvidersSection`, `ProblemSection`, `HowItWorksSection`, `StrategiesSection`, `PrivacySection`, `FinalCtaSection`, `Footer`, plus minimal Client Components `Navbar` and `FaqSection`).
   - `/calculator` (`src/app/calculator/page.tsx`): Server page shell hosting the Client Component `WorkloadCalculator`, `WorkloadCard`, `WorkloadSummaryReview`, and static `WorkloadGlossary`.
 - **Domain Data & Pure Lookups (`src/data/pricing-catalog.ts`, `src/lib/pricing/catalog.ts`, `src/types/pricing.ts`):**
-  - Declarative dataset of `6` providers and `21` calculation-ready models normalized to USD per 1M tokens (`2026-12-17`), preserving conditional thresholds and explicit `supported` / `unsupported` / `unverified` flags.
+  - Declarative dataset of `6` providers and `21` calculation-ready models normalized to USD per 1M tokens (re-verified `2026-12-18`), preserving conditional thresholds, context/output caps, and explicit `supported` / `unsupported` / `unverified` flags.
 - **Validation & Browser Persistence (`src/lib/validation/workload.ts`, `src/lib/storage/workload-storage.ts`, `src/types/workload.ts`):**
   - `WorkloadSchema`, `WorkloadListSchema`, and `CalculatorFormSchema` act as the single source of truth for runtime validation and TypeScript types (`z.infer`).
   - `workload-storage.ts` reads/writes a versioned JSON envelope (`tokenwise.workloads.v1`) after client mount hydration, strips unexpected keys via Zod before saving, and recovers cleanly from corrupted JSON, version mismatches, or blocked storage.
+- **Deterministic Baseline Cost Engine (`src/lib/engine/`, `src/types/engine.ts` — Day 2 Milestone 1):**
+  - `precision.ts`: Exact `BigInt` token arithmetic and `10^-12` (`picoUsd`) decimal-safe monetary calculations with zero intermediate rounding plus JSON-safe serialization DTOs (`serializeWorkloadBaseline`, `serializePortfolioBaseline`).
+  - `limits.ts`: Enforces combined `avgInputTokens + avgOutputTokens <= contextWindowTokens`, `avgOutputTokens <= maxOutputTokens` (marking unverified `null` output caps transparently), and whole-request long-context thresholds (`> 272K` OpenAI, `> 100K` Haiku 5.5).
+  - `baseline.ts`: `calculateWorkloadBaseline` and `calculatePortfolioBaseline` compute standard on-demand monthly/annual spend estimates without optimization levers.
 
 ---
 
-## 2. Planned Final Architecture (Days 2–6)
+## 2. Planned Final Architecture (Day 2 Milestones 2–5 & Days 3–6)
 
-- **Day 2 — Deterministic Cost & Optimization Engine (`src/lib/engine/`):**
-  - Pure TypeScript functions computing current monthly/annual API expenditure, context-cliff adjustments (OpenAI `272K`, Haiku `100K`), caching savings (respecting token floors & write fees), batch/off-peak savings (respecting non-stacking rules), task-specific model downgrades, routing blends, and committed capacity break-evens.
+- **Day 2 (Milestones 2–4) — Quality-Aware Recommendations, Optimization Strategies & Calculator Wiring:**
+  - Task-aware model recommendation engine, five non-double-counting optimization modules (downgrade, caching, batch/off-peak, routing, hypothetical committed capacity), and `/calculator` UI integration.
 - **Day 3 — Natural-Language Workload Intake (`src/app/api/intake/route.ts` + Gemini API):**
   - Server-side Route Handler calling Gemini (`GEMINI_API_KEY`) to extract structured workload fields + `inferredMetadata` (confidence and assumptions) validated strictly against `WorkloadListSchema` before populating the calculator. **The LLM never performs financial math.**
 - **Day 4 — Results Visualization, Report Persistence & Sharing:**
@@ -39,19 +43,20 @@ Day 1 establishes a cleanly layered Next.js App Router application with zero ext
 flowchart TB
   User["User Browser (Desktop / Mobile)"]
 
-  subgraph Day1["Implemented (Day 1)"]
+  subgraph Day1["Implemented (Day 1 - Day 2 M1)"]
     Landing["/ Landing Page (Server Components)"]
     CalcUI["/calculator Form & Review (Client Components)"]
     Zod["Zod Validation & Types (src/lib/validation)"]
     Catalog["Verified Pricing Catalog (21 Models, 6 Providers)"]
     LocalStore["Versioned localStorage (tokenwise.workloads.v1)"]
+    BaselineEngine["Day 2 M1: Baseline Cost Engine (BigInt + pico-USD)"]
   end
 
-  subgraph Planned["Planned (Days 2-5)"]
+  subgraph Planned["Planned (Day 2 M2-4 & Days 3-5)"]
     IntakeAPI["Day 3: POST /api/intake (Server Route Handler)"]
     Gemini["Day 3: Gemini API (Structured JSON Extraction Only)"]
     RateLimit["Day 5: DB Rate Limit & Daily LLM Budget Guard"]
-    CostEngine["Day 2: Deterministic Cost & Optimization Engine"]
+    OptEngine["Day 2 M2-3: Recommendations & 5-Strategy Optimizer"]
     Charts["Day 4: Recharts Cost Visualizations"]
     Supabase["Day 4: Supabase PostgreSQL (Saved & Shared Reports)"]
     ShareRoute["Day 4: /r/[slug] Public Report + ImageResponse OG"]
@@ -65,17 +70,19 @@ flowchart TB
   CalcUI --> Zod
   CalcUI -->|"Filtered dropdowns"| Catalog
   CalcUI <-->|"Hydration-safe draft sync"| LocalStore
+  Zod --> BaselineEngine
+  Catalog --> BaselineEngine
 
   User -.->|"Day 3 natural-language prompt"| IntakeAPI
   IntakeAPI -.-> RateLimit
   IntakeAPI -.-> Gemini
   Gemini -.->|"Validated via Zod"| Zod
-  Zod -.->|"Day 2 input"| CostEngine
-  Catalog -.->|"Day 2 rate cards"| CostEngine
-  CostEngine -.-> Charts
-  CostEngine -.->|"Save report"| Supabase
+  BaselineEngine -.-> OptEngine
+  Catalog -.->|"Day 2 rate cards"| OptEngine
+  OptEngine -.-> Charts
+  OptEngine -.->|"Save report"| Supabase
   Supabase -.-> ShareRoute
-  CostEngine -.->|"Email summary"| Resend
+  OptEngine -.->|"Email summary"| Resend
 ```
 
 ---

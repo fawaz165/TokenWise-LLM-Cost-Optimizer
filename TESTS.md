@@ -1,7 +1,7 @@
 # TokenWise — Test Suite Documentation (`TESTS.md`)
 
 **Test Runner:** Vitest `5.1.2` (`vitest.config.mts`)  
-**Current Day 1 Total:** **4 test files, 21 passing unit tests**
+**Current Total (Day 2 Milestone 1):** **5 test files, 32 passing unit tests**
 
 ---
 
@@ -51,16 +51,29 @@ npm run test:watch
   5. Detects version mismatches (`version: 99`) without erasing data before explicit `clearPersistedWorkloads`.
   6. Handles `SecurityError`/`QuotaExceededError` exceptions gracefully and strips unexpected non-schema keys (`userEmail`, `rawPrompt`) before serialization.
 
+### 5. [tests/baseline-cost-engine.test.ts](file:///d:/TokenWise-LLM%20Cost%20Optimizer/tests/baseline-cost-engine.test.ts) — `11` tests (Day 2 Milestone 1)
+- **Purpose:** Independently hand-calculated verification of the deterministic baseline cost engine (`src/lib/engine/`):
+  1. Single-workload monthly & annual cost calculation (`gpt-6.3-astra`).
+  2. Multi-workload aggregation without premature intermediate rounding.
+  3. Valid zero-input or zero-output token workloads.
+  4. OpenAI `272,000` token whole-request threshold boundary (`272,000` standard vs. `272,001` long-context).
+  5. Anthropic Haiku 5.5 `100,000` token whole-request threshold boundary (`100,000` standard vs. `100,001` stepped rate).
+  6. Combined `avgInputTokens + avgOutputTokens` context-window rejections and `maxOutputTokens` rejections (`qwen/qwen3.8-27b` `16,384`, `gemini-4-carbon` `65,536`).
+  7. Unverified `maxOutputTokens === null` handling (`mistral-large-latest`) without inventing caps.
+  8. Exact `BigInt` precision across `10` max-scale workloads (`10^16` tokens `> Number.MAX_SAFE_INTEGER`).
+  9. Sub-cent micro-dollar precision (`$0.0000003` per token at `$0.30/1M`) and display formatting.
+  10. Rejection of `NaN`, `Infinity`, negative counts, zero total tokens, provider/model mismatches, and duplicate IDs.
+  11. JSON-safe serialization (`serializePortfolioBaseline`) confirming `BigInt` fields convert to exact decimal strings without throwing in `JSON.stringify`.
+
 ---
 
-## Planned Tests (Days 2–5 — Not Implemented Yet)
+## Planned Tests (Day 2 Milestones 2–5 & Days 3–5 — Not Implemented Yet)
 
-- **Day 2 — Deterministic Cost & Optimization Engine Tests (minimum `5` tests required):**
-  - Baseline spend calculation across providers, including OpenAI `272K` cliff and Haiku `100K` threshold.
+- **Day 2 (Milestones 2–5) — Quality Recommendations & Optimization Engine Tests:**
+  - Task-aware model downgrade recommendations respecting `must_stay_frontier` / `good_enough` / `cheapest_that_works`.
   - Prompt caching savings respecting minimum token floors and TTL write surcharges.
   - Batch API vs. DeepSeek off-peak UTC calculations, including Groq's non-stacking cache/batch rule.
-  - Task-specific model downgrade recommendations respecting `must_stay_frontier` / `good_enough` / `cheapest_that_works`.
-  - Annualized savings & zero-regression edge cases.
+  - Multi-tier routing, hypothetical committed-capacity scenario, double-counting prevention, and reconciliation tests.
 - **Day 3 — Natural-Language LLM Extraction Validation Tests (minimum `2` tests required):**
   - Valid structured JSON extraction mapping into `WorkloadListSchema` + `inferredMetadata`.
   - Malformed / adversarial LLM output rejection and safe fallback handling.

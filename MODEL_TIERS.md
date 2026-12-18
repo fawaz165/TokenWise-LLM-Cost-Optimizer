@@ -1,6 +1,6 @@
 # TokenWise — Task-Specific Model Quality Tiers (`MODEL_TIERS.md`)
 
-**Verification Date:** `2026-12-17`
+**Verification Date:** `2026-12-18` (Re-verified alongside Day 2 pricing audit)
 **Quality Tiers:**
 - **Frontier:** Highest reliability on complex, open-ended, multi-step, or high-stakes reasoning tasks.
 - **Capable:** Strong price-to-quality balance for standard production workflows and structured execution.

@@ -171,3 +171,27 @@ Push Milestone 4 (`28b47b9`) to `origin/main`, finalize GitHub Actions CI (`.git
 ### Browser Extension Hydration Fix (2026-12-17)
 - **Cause:** Browser testing with the Grammarly extension installed injected `data-new-gr-c-s-check-loaded` and `data-gr-ext-installed` onto `<body>` before React hydration, triggering a Next.js dev hydration mismatch overlay at `src/app/layout.tsx:24`.
 - **Fix:** Added `suppressHydrationWarning` to `<body>` in `src/app/layout.tsx` (scoped strictly to `<body>` attributes so child hydration mismatches inside application components remain checked).
+
+---
+
+## 2026-12-18 — Day 2, Milestone 1: Pricing Re-Audit & Deterministic Baseline Cost Engine
+
+### Pre-Milestone Hydration Verification (`dc83f84`)
+- Inspected `git show dc83f84`: confirmed `suppressHydrationWarning` applies solely to `<body suppressHydrationWarning ...>` in `src/app/layout.tsx`, leaving child component hydration mismatches checked.
+- Tested `/` and `/calculator` in a clean headless Chrome profile (`--disable-extensions` with fresh temporary user data dir): `body` had only `class="min-h-screen antialiased"` and `0` console/runtime errors or warnings, confirming the earlier warning was genuinely caused by Grammarly injecting `data-new-gr-c-s-check-loaded` and `data-gr-ext-installed`.
+- Pushed `dc83f84` to `origin/main` and verified GitHub Actions CI run `50321962885` completed `success`.
+
+### Pricing Re-Verification Audit (`2026-12-18`)
+Re-verified all `21` models across all `6` providers against official provider documentation (`openai.com`, `claude.com`/`anthropic.com`, `ai.google.dev`/`deepmind.google`, `mistral.ai`/`docs.mistral.ai`, `api-docs.deepseek.com`, `groq.com`):
+1. **Google Gemini context & output limits updated:**
+   - Official Google / DeepMind docs confirmed `gemini-4-carbon`, `gemini-4-neon`, and `gemini-4-hydrogen` have a **`1,048,576`** unified input+output context window and **`65,536`** synchronous max output tokens (expandable up to `1,048,576` via background long decode), and `gemini-3.5-flash-lite` has **`64,000`** max output tokens (previously `null`).
+   - Preserved Gemini 4's `2027-01-12` `1.25x` cache-write effective date as **inactive** on `2026-12-18` (`shortTtlPer1M: null`).
+2. **Threshold & context rules confirmed:**
+   - OpenAI GPT-6 `272,000` input token cliff and Anthropic Haiku 5.5 `100,000` prompt token cliff both apply to **all tokens in the entire request** when exceeded, not only tokens above the threshold.
+   - `ministral-3b-latest` (`ministral-3b-2512`) `262,144` (`256K`) context window confirmed via `docs.mistral.ai`; Mistral `maxOutputTokens` kept `null` (`unverified`).
+3. **Verification dates updated:** Updated `verifiedAt` to `2026-12-18` across all `21` re-verified entries in `src/data/pricing-catalog.ts`, `PRICING_SOURCES.md`, and `MODEL_TIERS.md`.
+
+### Baseline Cost Engine Implementation (`src/types/engine.ts`, `src/lib/engine/`)
+- **`src/lib/engine/precision.ts`:** Implemented decimal-safe `BigInt` monetary arithmetic scaled to **pico-USD (`1 USD = 10^12 picoUsd`)** so `tokens * microUsdPer1M` performs zero division and zero intermediate rounding loss, preserving sub-cent micro-dollar precision and safe totals above `Number.MAX_SAFE_INTEGER`. Added `serializeWorkloadBaseline` / `serializePortfolioBaseline` for JSON-safe API/DB DTOs.
+- **`src/lib/engine/limits.ts`:** Implemented combined `avgInputTokens + avgOutputTokens <= contextWindowTokens` validation, `maxOutputTokens` enforcement (recording explicit disclosures when `null`), and whole-request long-context threshold resolution.
+- **`src/lib/engine/baseline.ts`:** Implemented `calculateWorkloadBaseline` and `calculatePortfolioBaseline` with strict Zod input rejection (never mutating invalid inputs), zero optimization math, and explicit estimate disclosures.
