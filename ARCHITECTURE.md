@@ -1,6 +1,6 @@
 # TokenWise — System Architecture (`ARCHITECTURE.md`)
 
-**Status:** Day 2 Milestone 1 (Baseline Cost Engine) Implemented; Optimization Strategies & Days 3–5 Layers Planned
+**Status:** Day 2 Milestone 2 (Baseline Cost Engine & Task-Aware Model Recommendations) Implemented; Optimization Strategies & Days 3–5 Layers Planned
 **Client:** Meterline
 
 ---
@@ -17,17 +17,18 @@ Day 1 establishes a cleanly layered Next.js App Router application with zero ext
 - **Validation & Browser Persistence (`src/lib/validation/workload.ts`, `src/lib/storage/workload-storage.ts`, `src/types/workload.ts`):**
   - `WorkloadSchema`, `WorkloadListSchema`, and `CalculatorFormSchema` act as the single source of truth for runtime validation and TypeScript types (`z.infer`).
   - `workload-storage.ts` reads/writes a versioned JSON envelope (`tokenwise.workloads.v1`) after client mount hydration, strips unexpected keys via Zod before saving, and recovers cleanly from corrupted JSON, version mismatches, or blocked storage.
-- **Deterministic Baseline Cost Engine (`src/lib/engine/`, `src/types/engine.ts` — Day 2 Milestone 1):**
-  - `precision.ts`: Exact `BigInt` token arithmetic and `10^-12` (`picoUsd`) decimal-safe monetary calculations with zero intermediate rounding plus JSON-safe serialization DTOs (`serializeWorkloadBaseline`, `serializePortfolioBaseline`).
+- **Deterministic Baseline & Recommendation Engines (`src/lib/engine/`, `src/data/model-tiers.ts`, `src/types/engine.ts`, `src/types/recommendation.ts` — Day 2 Milestones 1–2):**
+  - `precision.ts`: Exact `BigInt` token arithmetic and `10^-12` (`picoUsd`) decimal-safe monetary calculations with zero intermediate rounding plus JSON-safe serialization DTOs (`serializeWorkloadBaseline`, `serializePortfolioBaseline`, `serializeWorkloadRecommendation`, `serializePortfolioRecommendations`).
   - `limits.ts`: Enforces combined `avgInputTokens + avgOutputTokens <= contextWindowTokens`, `avgOutputTokens <= maxOutputTokens` (marking unverified `null` output caps transparently), and whole-request long-context thresholds (`> 272K` OpenAI, `> 100K` Haiku 5.5).
   - `baseline.ts`: `calculateWorkloadBaseline` and `calculatePortfolioBaseline` compute standard on-demand monthly/annual spend estimates without optimization levers.
+  - `recommendations.ts` + `model-tiers.ts`: `recommendWorkloadModels` and `recommendPortfolioModels` evaluate task-placed models across all 6 task categories and 3 quality requirements, filtering by verified pricing, GA release status, combined context/output limits, and model-specific pricing thresholds, and ranking up to 3 strictly cheaper alternatives deterministically while retaining current models when no cheaper option qualifies.
 
 ---
 
-## 2. Planned Final Architecture (Day 2 Milestones 2–5 & Days 3–6)
+## 2. Planned Final Architecture (Day 2 Milestones 3–5 & Days 3–6)
 
-- **Day 2 (Milestones 2–4) — Quality-Aware Recommendations, Optimization Strategies & Calculator Wiring:**
-  - Task-aware model recommendation engine, five non-double-counting optimization modules (downgrade, caching, batch/off-peak, routing, hypothetical committed capacity), and `/calculator` UI integration.
+- **Day 2 (Milestones 3–4) — Five Optimization Strategies & Calculator Wiring:**
+  - Five non-double-counting optimization modules (downgrade, caching, batch/off-peak, routing, hypothetical committed capacity) and `/calculator` UI integration.
 - **Day 3 — Natural-Language Workload Intake (`src/app/api/intake/route.ts` + Gemini API):**
   - Server-side Route Handler calling Gemini (`GEMINI_API_KEY`) to extract structured workload fields + `inferredMetadata` (confidence and assumptions) validated strictly against `WorkloadListSchema` before populating the calculator. **The LLM never performs financial math.**
 - **Day 4 — Results Visualization, Report Persistence & Sharing:**
@@ -43,20 +44,21 @@ Day 1 establishes a cleanly layered Next.js App Router application with zero ext
 flowchart TB
   User["User Browser (Desktop / Mobile)"]
 
-  subgraph Day1["Implemented (Day 1 - Day 2 M1)"]
+  subgraph Day1["Implemented (Day 1 - Day 2 M2)"]
     Landing["/ Landing Page (Server Components)"]
     CalcUI["/calculator Form & Review (Client Components)"]
     Zod["Zod Validation & Types (src/lib/validation)"]
     Catalog["Verified Pricing Catalog (21 Models, 6 Providers)"]
     LocalStore["Versioned localStorage (tokenwise.workloads.v1)"]
     BaselineEngine["Day 2 M1: Baseline Cost Engine (BigInt + pico-USD)"]
+    RecEngine["Day 2 M2: Quality-Aware Model Recommendations"]
   end
 
-  subgraph Planned["Planned (Day 2 M2-4 & Days 3-5)"]
+  subgraph Planned["Planned (Day 2 M3-4 & Days 3-5)"]
     IntakeAPI["Day 3: POST /api/intake (Server Route Handler)"]
     Gemini["Day 3: Gemini API (Structured JSON Extraction Only)"]
     RateLimit["Day 5: DB Rate Limit & Daily LLM Budget Guard"]
-    OptEngine["Day 2 M2-3: Recommendations & 5-Strategy Optimizer"]
+    OptEngine["Day 2 M3: 5-Strategy Optimizer (Cache, Batch, Route, Committed)"]
     Charts["Day 4: Recharts Cost Visualizations"]
     Supabase["Day 4: Supabase PostgreSQL (Saved & Shared Reports)"]
     ShareRoute["Day 4: /r/[slug] Public Report + ImageResponse OG"]
@@ -72,12 +74,14 @@ flowchart TB
   CalcUI <-->|"Hydration-safe draft sync"| LocalStore
   Zod --> BaselineEngine
   Catalog --> BaselineEngine
+  BaselineEngine --> RecEngine
+  Catalog -->|"Task-tier quality matrix"| RecEngine
 
   User -.->|"Day 3 natural-language prompt"| IntakeAPI
   IntakeAPI -.-> RateLimit
   IntakeAPI -.-> Gemini
   Gemini -.->|"Validated via Zod"| Zod
-  BaselineEngine -.-> OptEngine
+  RecEngine -.-> OptEngine
   Catalog -.->|"Day 2 rate cards"| OptEngine
   OptEngine -.-> Charts
   OptEngine -.->|"Save report"| Supabase

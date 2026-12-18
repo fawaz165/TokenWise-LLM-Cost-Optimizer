@@ -61,6 +61,9 @@
 
 | Model ID | Proposed Tier | Status | Supporting Source | Reasoning | Limitations |
 | --- | --- | --- | --- | --- | --- |
+| `claude-opus-5-5` | Frontier | Evidence-backed | Anthropic docs (`claude.com`) | Frontier instruction following for complex multi-label schemas. | \$4/\$20 per 1M is severe financial overkill for routine classification. |
+| `gemini-4-carbon` | Frontier | Evidence-backed | Google AI (`ai.google.dev`) | High accuracy on multimodal/complex extraction. | Paid tier and \$4/\$20 cost are unnecessary for simple tagging. |
+| `gpt-6.3-astra` | Frontier | Evidence-backed | OpenAI docs (`openai.com`) | Strong structured outputs and schema adherence. | \$8/\$40 per 1M is 80x costlier than Economy classifiers. |
 | `gpt-6.1-terra` | Capable | Evidence-backed | OpenAI docs (`openai.com`) | Built for structured outputs and visual document extraction. | Priced above Economy models for plain text-only tagging. |
 | `mistral-small-latest` | Capable | Provisional | Mistral AI (`mistral.ai`) | Strong JSON/instruct precision with multimodal input. | Needs schema-adherence verification on noisy PDFs. |
 | `gemini-3.5-flash-lite` | Economy | Evidence-backed | Google AI (`ai.google.dev`) | Explicitly built for document parsing and structured extraction; \$0.30/\$2.50. | Output/thinking tokens (\$2.50/1M) cost more than pure Economy peers. |

@@ -1,7 +1,7 @@
 # TokenWise — Test Suite Documentation (`TESTS.md`)
 
 **Test Runner:** Vitest `5.1.2` (`vitest.config.mts`)  
-**Current Total (Day 2 Milestone 1):** **5 test files, 32 passing unit tests**
+**Current Total (Day 2 Milestone 2):** **6 test files, 43 passing unit tests**
 
 ---
 
@@ -65,13 +65,26 @@ npm run test:watch
   10. Rejection of `NaN`, `Infinity`, negative counts, zero total tokens, provider/model mismatches, and duplicate IDs.
   11. JSON-safe serialization (`serializePortfolioBaseline`) confirming `BigInt` fields convert to exact decimal strings without throwing in `JSON.stringify`.
 
+### 6. [tests/model-recommendations.test.ts](file:///d:/TokenWise-LLM%20Cost%20Optimizer/tests/model-recommendations.test.ts) — `11` tests (Day 2 Milestone 2)
+- **Purpose:** Independently verified tests for the deterministic task-aware recommendation engine (`src/lib/engine/recommendations.ts` and `src/data/model-tiers.ts`):
+  1. Evaluates all `6` task types (`chat`, `classification_extraction`, `summarisation`, `code_generation`, `rag_qa`, `agentic_multi_step`).
+  2. Enforces all `3` quality requirements (`must_stay_frontier`, `good_enough`, `cheapest_that_works`) and preserves Frontier tier when requested.
+  3. Verifies task-specific placement differences (`chat` vs `code_generation` for the exact same workload parameters).
+  4. Verifies cheapest eligible selection (`ministral-8b-latest` `$2.25/mo`), hand-calculated monthly/annual `BigInt` savings, top-3 cap, and exclusion of `pending_research` models (`ministral-3b-latest`).
+  5. Excludes candidates violating combined context windows (`openai/gpt-oss-120b` `131,072` cap on a `150,000`-token workload).
+  6. Excludes candidates violating verified `maxOutputTokens` caps (`gemini-4-hydrogen` `65,536` and `gemini-3.5-flash-lite` `64,000` on a `70,000`-output workload).
+  7. Flags unverified `maxOutputTokens === null` (`mistral-large-latest` -> `provisional`, `outputLimitVerified: false`) and excludes preview/pending-research models (`qwen/qwen3.8-27b`).
+  8. Verifies long-context pricing cliff ranking flips (`claude-haiku-5-5` vs `gpt-6-luna` at `50K` vs `120K` input tokens) and deterministic equal-price tie-breaking (`anthropic` before `openai`).
+  9. Retains the current model (`retain_current`) when no strictly cheaper eligible alternative exists (`claude-opus-5-5` summarisation Frontier).
+  10. Explicitly flags `qualityMismatchWarning` when the current model fails the requested quality tier (`gpt-6-luna` Economy under `must_stay_frontier`) without recommending a costlier model.
+  11. Aggregates portfolio `BigInt` savings, confirms zero-cost baseline guard safety (`computeSavingsPercentage(0n, 0n) === 0`), and verifies JSON-safe DTO serialization (`serializePortfolioRecommendations`).
+
 ---
 
-## Planned Tests (Day 2 Milestones 2–5 & Days 3–5 — Not Implemented Yet)
+## Planned Tests (Day 2 Milestones 3–5 & Days 3–5 — Not Implemented Yet)
 
-- **Day 2 (Milestones 2–5) — Quality Recommendations & Optimization Engine Tests:**
-  - Task-aware model downgrade recommendations respecting `must_stay_frontier` / `good_enough` / `cheapest_that_works`.
-  - Prompt caching savings respecting minimum token floors and TTL write surcharges.
+- **Day 2 (Milestones 3–5) — Five Optimization Strategies & Calculator UI Integration Tests:**
+  - Prompt caching savings respecting minimum token floors (`512`, `1,024`, `2,050`, `4,096`) and TTL write/storage costs.
   - Batch API vs. DeepSeek off-peak UTC calculations, including Groq's non-stacking cache/batch rule.
   - Multi-tier routing, hypothetical committed-capacity scenario, double-counting prevention, and reconciliation tests.
 - **Day 3 — Natural-Language LLM Extraction Validation Tests (minimum `2` tests required):**
