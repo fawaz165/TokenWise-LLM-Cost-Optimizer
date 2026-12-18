@@ -93,23 +93,30 @@ export function picoUsdToNumber(picoUsd: bigint): number {
 
 /**
  * Display-only currency formatter.
- * Rounds to 2 decimal places for values >= $0.01 and preserves up to 6
- * decimal places for sub-cent micro-dollar totals.
+ * Formats 0n strictly as "$0.00", guards sub-micro-dollar non-zero amounts
+ * ("< $0.000001") so non-zero costs never display as zero, preserves up to 6
+ * decimal places under $0.01, and formats >= $0.01 to 2 decimal places.
  */
 export function formatPicoUsdForDisplay(picoUsd: bigint): string {
-  const numeric = picoUsdToNumber(picoUsd);
-  if (numeric === 0) {
+  if (picoUsd === 0n) {
     return "$0.00";
   }
-  if (Math.abs(numeric) < 0.01) {
-    return `$${numeric.toFixed(6).replace(/0+$/, "").replace(/\.$/, ".00")}`;
+  const absPico = picoUsd < 0n ? -picoUsd : picoUsd;
+  const sign = picoUsd < 0n ? "-" : "";
+  // 1 micro-USD = 1,000,000n pico-USD ($0.000001)
+  if (absPico < 1_000_000n) {
+    return picoUsd < 0n ? "> -$0.000001" : "< $0.000001";
   }
-  return new Intl.NumberFormat("en-US", {
+  const numeric = picoUsdToNumber(absPico);
+  if (numeric < 0.01) {
+    return `${sign}$${numeric.toFixed(6).replace(/0+$/, "").replace(/\.$/, ".00")}`;
+  }
+  return `${sign}${new Intl.NumberFormat("en-US", {
     style: "currency",
     currency: "USD",
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
-  }).format(numeric);
+  }).format(numeric)}`;
 }
 
 export function serializeWorkloadBaseline(

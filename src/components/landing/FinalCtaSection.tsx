@@ -23,7 +23,7 @@ export function FinalCtaSection() {
             href="/calculator"
             className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-teal-500 px-6 py-3 text-sm font-semibold text-slate-950 transition-colors hover:bg-teal-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-300 sm:w-auto"
           >
-            Review my workloads
+            Calculate my savings
             <ArrowRight className="h-4 w-4" aria-hidden="true" />
           </Link>
           <Link

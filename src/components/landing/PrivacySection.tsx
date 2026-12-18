@@ -5,7 +5,7 @@ const PILLARS = [
     icon: Scale,
     title: "Deterministic math only",
     description:
-      "When natural-language intake launches on Day 3, the LLM only parses structured fields. All pricing lookups, threshold checks, and savings math stay deterministic TypeScript.",
+      "When natural-language intake launches on Day 3, the LLM only parses structured fields. All pricing lookups, threshold checks, and savings math already run in deterministic TypeScript.",
   },
   {
     icon: Lock,
@@ -17,13 +17,13 @@ const PILLARS = [
     icon: HardDrive,
     title: "Browser-local persistence today",
     description:
-      "On Day 1, manual workloads are stored only in your own browser's localStorage—no account creation, no background tracking, and no confidential prompt retention.",
+      "Manual workloads are stored only in your own browser's localStorage—no account creation, no background tracking, and no confidential prompt retention.",
   },
   {
     icon: Eye,
     title: "Honest limitations & sources",
     description:
-      "Every rate carries its official source URL and verification date (2026-12-17). Unverified or unsupported features are marked explicitly rather than guessed as $0.",
+      "Every rate carries its official source URL and verification date (2026-12-18). Unverified or unsupported features are marked explicitly rather than guessed as $0.",
   },
 ] as const;
 

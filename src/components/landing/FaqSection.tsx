@@ -14,13 +14,13 @@ const FAQ_ITEMS: readonly FaqItem[] = [
     id: "data-stored",
     question: "Is my data stored?",
     answer:
-      "On Day 1, TokenWise runs locally in your browser without user accounts or a server database. Manual workload entries stay only in your browser's localStorage so drafts survive reloads, and we never store API keys, email addresses, or confidential prompts. In Day 4+, saving or sharing a report by URL or email will be strictly opt-in.",
+      "TokenWise runs locally in your browser without user accounts or a server database. Manual workload entries stay only in your browser's localStorage so drafts survive reloads, and we never store API keys, email addresses, or confidential prompts. In Day 4+, saving or sharing a report by URL or email will be strictly opt-in.",
   },
   {
     id: "accuracy",
     question: "How accurate is this?",
     answer:
-      "TokenWise sources base token rates, caching floors, cache write fees, batch discounts, and context-length cliffs directly from official provider rate cards (verified 2026-12-17). All Day 2 financial calculations are deterministic—never estimated by an LLM. However, task quality tiers (Frontier, Capable, Economy) are directional baselines, so always validate any cheaper model against your own eval dataset before switching production traffic.",
+      "TokenWise sources base token rates, caching floors, cache write fees, batch discounts, and context-length cliffs directly from official provider rate cards (verified 2026-12-18). All financial calculations are deterministic—never estimated by an LLM. Scenario assumptions such as cache-hit rate and routing split are editable, and task quality tiers remain directional baselines requiring evals before migrating.",
   },
   {
     id: "api-keys",
@@ -30,15 +30,15 @@ const FAQ_ITEMS: readonly FaqItem[] = [
   },
   {
     id: "strategies",
-    question: "Which optimization levers will the cost engine evaluate?",
+    question: "Which optimization levers does the cost engine evaluate?",
     answer:
-      "The upcoming Day 2 cost engine evaluates five deterministic levers: task-appropriate model downgrades, prompt/context caching (respecting minimum token floors and TTL write costs), asynchronous batch processing or off-peak UTC scheduling, multi-tier request routing, and committed capacity planning.",
+      "The deterministic cost engine evaluates five strategies without double-counting: task-appropriate model downgrades, prompt/context caching (respecting minimum token floors, TTL write fees, and explicit cache storage), asynchronous batch or DeepSeek off-peak UTC scheduling, multi-tier request routing, and a separate illustrative 20% Meterline committed-capacity benchmark.",
   },
   {
     id: "roadmap",
     question: "What works today versus in upcoming development days?",
     answer:
-      "Today (Day 1) provides this landing page, the verified 21-model pricing catalog, task-specific model quality tier documentation, and validated manual workload intake on /calculator. The deterministic cost engine ships on Day 2, natural-language intake on Day 3, and saved/shareable reports on Day 4+.",
+      "Today provides this landing page, the verified 21-model pricing catalog, task-specific model quality tiers, and the full deterministic savings calculator on /calculator. Natural-language workload intake joins on Day 3, and database-backed saved/shareable reports join on Day 4+.",
   },
 ];
 

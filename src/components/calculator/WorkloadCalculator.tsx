@@ -20,11 +20,19 @@ import {
   EXAMPLE_WORKLOADS,
 } from "@/lib/utils/workloads";
 import {
+  DEFAULT_CALCULATOR_ASSUMPTIONS,
+  runCalculatorAnalysis,
+  type CalculatorAssumptions,
+} from "@/lib/engine/calculator-runner";
+import {
   CalculatorFormSchema,
   MAX_WORKLOADS,
 } from "@/lib/validation/workload";
+import type { BaselineEngineIssue } from "@/types/engine";
+import type { PortfolioOptimizationResult } from "@/types/optimization";
 import type { CalculatorFormValues, WorkloadList } from "@/types/workload";
 import { Badge } from "@/components/ui/Badge";
+import { OptimizationResultsPanel } from "./OptimizationResultsPanel";
 import { WorkloadCard } from "./WorkloadCard";
 import { WorkloadSummaryReview } from "./WorkloadSummaryReview";
 
@@ -37,6 +45,15 @@ export function WorkloadCalculator() {
   const resetButton = useRef<HTMLButtonElement>(null);
   const [reviewedWorkloads, setReviewedWorkloads] =
     useState<WorkloadList | null>(null);
+  const [assumptions, setAssumptions] = useState<CalculatorAssumptions>(
+    DEFAULT_CALCULATOR_ASSUMPTIONS,
+  );
+  const [analysisResult, setAnalysisResult] =
+    useState<PortfolioOptimizationResult | null>(null);
+  const [engineIssues, setEngineIssues] = useState<
+    readonly BaselineEngineIssue[]
+  >([]);
+  const [staleNotice, setStaleNotice] = useState(false);
 
   const {
     control,
@@ -125,6 +142,11 @@ export function WorkloadCalculator() {
   function markEdited() {
     setEdited(true);
     setReviewedWorkloads(null);
+    setEngineIssues([]);
+    if (analysisResult !== null) {
+      setAnalysisResult(null);
+      setStaleNotice(true);
+    }
   }
 
   function handleAddWorkload() {
@@ -165,11 +187,56 @@ export function WorkloadCalculator() {
     );
     setSaveFailed(false);
     setReviewedWorkloads(null);
+    setAnalysisResult(null);
+    setEngineIssues([]);
+    setStaleNotice(false);
     resetButton.current?.focus();
   }
 
   function onSubmitValid(values: CalculatorFormValues) {
     setReviewedWorkloads(values.workloads);
+    setStaleNotice(false);
+    setEngineIssues([]);
+  }
+
+  function handleCalculateSavings(
+    workloadsToRun: WorkloadList,
+    activeAssumptions: CalculatorAssumptions = assumptions,
+  ) {
+    const res = runCalculatorAnalysis(workloadsToRun, activeAssumptions);
+    if (!res.ok) {
+      setAnalysisResult(null);
+      setEngineIssues(res.issues);
+      return;
+    }
+    setEngineIssues([]);
+    setStaleNotice(false);
+    setAnalysisResult(res.data.optimization);
+    requestAnimationFrame(() => {
+      document.getElementById("results-heading")?.focus();
+    });
+  }
+
+  function handleAssumptionsChange(nextAssumptions: CalculatorAssumptions) {
+    setAssumptions(nextAssumptions);
+    if (!reviewedWorkloads) {
+      return;
+    }
+    const res = runCalculatorAnalysis(reviewedWorkloads, nextAssumptions);
+    if (!res.ok) {
+      setAnalysisResult(null);
+      setEngineIssues(res.issues);
+      return;
+    }
+    setEngineIssues([]);
+    setAnalysisResult(res.data.optimization);
+  }
+
+  function handleEditWorkloads() {
+    document
+      .getElementById("workload-entries")
+      ?.scrollIntoView({ behavior: "smooth" });
+    setFocus("workloads.0.name");
   }
 
   const rootWorkloadsError =
@@ -286,7 +353,11 @@ export function WorkloadCalculator() {
         noValidate
         inert={!ready}
         onChange={markEdited}
-        onSubmit={handleSubmit(onSubmitValid, () => setReviewedWorkloads(null))}
+        onSubmit={handleSubmit(onSubmitValid, () => {
+          setReviewedWorkloads(null);
+          setAnalysisResult(null);
+          setEngineIssues([]);
+        })}
         className="space-y-6"
       >
         {rootWorkloadsError && (
@@ -328,8 +399,40 @@ export function WorkloadCalculator() {
         </div>
       </form>
 
+      {staleNotice && !analysisResult && (
+        <div
+          role="status"
+          className="mt-6 flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4 text-xs leading-relaxed text-amber-950"
+        >
+          <AlertCircle
+            className="mt-0.5 h-4 w-4 shrink-0 text-amber-700"
+            aria-hidden="true"
+          />
+          <p>
+            Workloads changed since your last calculation. Previously displayed
+            totals were cleared so outdated results are not shown—click{" "}
+            <strong>Review workload</strong> and{" "}
+            <strong>Calculate savings</strong> to compute updated numbers.
+          </p>
+        </div>
+      )}
+
       {reviewedWorkloads && (
-        <WorkloadSummaryReview workloads={reviewedWorkloads} />
+        <WorkloadSummaryReview
+          workloads={reviewedWorkloads}
+          onCalculateSavings={() => handleCalculateSavings(reviewedWorkloads)}
+          hasResults={analysisResult !== null}
+          engineIssues={engineIssues}
+        />
+      )}
+
+      {analysisResult && reviewedWorkloads && (
+        <OptimizationResultsPanel
+          result={analysisResult}
+          assumptions={assumptions}
+          onAssumptionsChange={handleAssumptionsChange}
+          onEditWorkloads={handleEditWorkloads}
+        />
       )}
     </div>
   );

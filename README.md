@@ -1,6 +1,6 @@
 # TokenWise — LLM Cost Optimizer
 
-**TokenWise** is a free web application built for **Meterline** that helps developers, startup founders, and engineering teams measure and reduce their Large Language Model (LLM) API expenses without compromising task-specific quality requirements. It combines a verified multi-provider rate-card catalog with deterministic workload validation and—starting in Day 2—will compute savings across model downgrades, prompt caching, asynchronous batching, routing, and committed capacity.
+**TokenWise** is a free web application built for **Meterline** that helps developers, startup founders, and engineering teams measure and reduce their Large Language Model (LLM) API expenses without compromising task-specific quality requirements. It combines a verified multi-provider rate-card catalog with deterministic workload validation and computes monthly/annual savings across model downgrades, prompt caching, asynchronous batching, DeepSeek off-peak UTC scheduling, multi-tier routing, and illustrative committed capacity.
 
 ---
 
@@ -12,19 +12,19 @@
 
 ---
 
-## Current Day 1 Functionality (Implemented)
+## Current Functionality (Day 1 + Day 2 Milestones 1–4 Implemented)
 
 - **Responsive Fintech SaaS Landing Page (`/`):**
-  - Ten-section layout covering hero, clearly labelled illustrative workload preview, six provider categories (no official partnerships claimed), overspend problem analysis, three-step workflow, five optimization strategies, privacy & transparency commitments, accessible five-item FAQ accordion, and final CTA/footer.
+  - Ten-section layout covering hero, reproducible engine-generated illustrative workload breakdown (`EXAMPLE_WORKLOADS[0]`), six provider categories (no official partnerships claimed), overspend problem analysis, three-step workflow, five optimization strategies, privacy & transparency commitments, accessible five-item FAQ accordion, and final CTA/footer.
 - **Verified Official LLM Pricing Catalog (`src/data/pricing-catalog.ts`, `PRICING_SOURCES.md`):**
-  - **21 calculation-ready models** across **6 providers** (OpenAI, Anthropic, Google Gemini, Mistral AI, DeepSeek, and Groq hosted open-weight), verified `2026-12-17`.
+  - **21 calculation-ready models** across **6 providers** (OpenAI, Anthropic, Google Gemini, Mistral AI, DeepSeek, and Groq hosted open-weight), verified `2026-12-18`.
   - Tracks input/output rates per 1M tokens in USD, cache read/write prices, minimum cacheable prefix lengths, Batch API discounts and non-stacking rules, and conditional context/time thresholds without disguising missing data as `$0`.
-- **Task-Specific Quality Tier Research (`MODEL_TIERS.md`):**
+- **Task-Specific Quality Tier Research (`MODEL_TIERS.md`, `src/data/model-tiers.ts`):**
   - Maps models across six workload task types (`chat`, `classification_extraction`, `summarisation`, `code_generation`, `rag_qa`, `agentic_multi_step`) into `Frontier`, `Capable`, and `Economy` tiers with explicit `Evidence-backed`, `Provisional`, and `Pending research` tags.
-- **Validated Multi-Workload Calculator (`/calculator`):**
+- **Validated Multi-Workload Calculator & Deterministic Savings Results (`/calculator`):**
   - Enter up to `10` workloads per session with provider-filtered model selection, monthly requests (`1` to `1,000,000,000`), average input/output tokens (`0` to `2,000,000`, non-zero sum), task type, quality requirement, repeated input prefix `%`, and batch eligibility `%`.
-  - Supports adding/removing rows, loading clearly labelled demonstration data, resetting with accessible confirmation, and a **Review workload** summary using `BigInt` aggregate token math.
-  - Persists valid drafts locally in browser `localStorage` (`tokenwise.workloads.v1`) with schema-version and corruption recovery.
+  - Review validated workloads with `BigInt` aggregate token math, click **Calculate savings** to run `calculatePortfolioBaseline` + `optimizePortfolio`, inspect 4 KPI summary cards, reconciled incremental strategy breakdowns, per-workload trade-offs, up to 3 `Verified` vs `Provisional` alternatives, editable Advanced Assumptions, and a separate illustrative `20%` Meterline committed-capacity benchmark.
+  - Editing any workload immediately clears stale results so outdated figures are never shown as current, and valid drafts persist locally in `localStorage` (`tokenwise.workloads.v1`).
 
 ---
 
@@ -86,20 +86,20 @@ See [.env.example](file:///d:/TokenWise-LLM%20Cost%20Optimizer/.env.example) for
 See [ARCHITECTURE.md](file:///d:/TokenWise-LLM%20Cost%20Optimizer/ARCHITECTURE.md) for the full system diagram, data flow, server/client boundaries, and scaling design:
 - `src/app/` — App Router routes (`/`, `/calculator`) and global styling
 - `src/components/` — `layout/`, `landing/`, `calculator/`, and `ui/` components
-- `src/data/` — Declarative, verified 21-model pricing catalog
-- `src/lib/` — Pure catalog helpers (`pricing/`), Zod schemas (`validation/`), versioned `localStorage` adapter (`storage/`), and formatting utilities (`utils/`)
-- `src/types/` — Domain interfaces and `z.infer` workload types
-- `tests/` — Vitest unit tests for catalog integrity, workload validation, and storage recovery
+- `src/data/` — Declarative, verified 21-model pricing catalog and task-tier placement matrix
+- `src/lib/` — Pure catalog helpers (`pricing/`), deterministic baseline/recommendation/optimization engine (`engine/`), Zod schemas (`validation/`), versioned `localStorage` adapter (`storage/`), and formatting utilities (`utils/`)
+- `src/types/` — Domain interfaces, optimization result DTOs, and `z.infer` workload types
+- `tests/` — Vitest unit and integration tests for catalog integrity, workload validation, storage recovery, deterministic baseline/recommendations/strategies, and calculator/preview UI rendering
 
 ---
 
-## Current Limitations (Day 1 Scope)
+## Current Limitations (Day 2 Milestone 4 Scope)
 
-- **No cost calculation engine yet:** Current monthly/annual spend, model downgrade recommendations, caching/batch savings, routing, and committed capacity math are scheduled for **Day 2**.
-- **No natural-language AI intake yet:** Free-text workload parsing via LLM is scheduled for **Day 3**.
-- **No database, email reports, or shareable URLs yet:** Supabase persistence, Resend emails, Recharts visualizations, OG images, and production rate limiting belong to **Days 4–5**.
-- **Browser-local drafts only:** Day 1 drafts live solely in the user's browser `localStorage`.
+- **No natural-language AI intake yet:** Free-text workload parsing via LLM belongs to **Day 3**.
+- **No database, Recharts visualizations, email reports, or shareable URLs yet:** Supabase persistence, Recharts charts, Resend emails, dynamic OG images, and production rate limiting belong to **Days 4–5**.
+- **Browser-local drafts only:** Workloads live solely in the user's browser `localStorage`.
 - **Local Mobile Lighthouse Baseline (`2026-12-17`, Lighthouse `12.8.2`):** `/` scored `82` Performance, `100` Accessibility, `100` Best Practices, `100` SEO; `/calculator` scored `83` Performance, `100` Accessibility, `100` Best Practices, `100` SEO (local CPU warning affected TBT `520–560 ms`; deployed Vercel mobile audit will re-verify Performance `>= 85`).
+- **Day 2 Milestone 4 screenshots pending:** Interactive Chrome DevTools inspection and updated calculator results screenshots were blocked by missing local Chrome remote-debugging port (`DevToolsActivePort` ENOENT); Day 1 screenshots remain linked below.
 
 ---
 

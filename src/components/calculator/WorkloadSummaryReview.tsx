@@ -1,14 +1,20 @@
+import { useEffect, useRef } from "react";
+import { AlertCircle, Calculator } from "lucide-react";
 import { getModelById, getProviderById } from "@/lib/pricing/catalog";
 import {
   QUALITY_REQUIREMENT_OPTIONS,
   TASK_TYPE_OPTIONS,
 } from "@/lib/validation/workload";
 import { formatWholeNumber } from "@/lib/utils/workloads";
+import type { BaselineEngineIssue } from "@/types/engine";
 import type { WorkloadList } from "@/types/workload";
 import { Badge } from "@/components/ui/Badge";
 
 interface WorkloadSummaryReviewProps {
   workloads: WorkloadList;
+  onCalculateSavings: () => void;
+  hasResults: boolean;
+  engineIssues?: readonly BaselineEngineIssue[];
 }
 
 const TASK_LABELS = new Map(
@@ -20,7 +26,16 @@ const QUALITY_LABELS = new Map(
 
 export function WorkloadSummaryReview({
   workloads,
+  onCalculateSavings,
+  hasResults,
+  engineIssues = [],
 }: WorkloadSummaryReviewProps) {
+  const headingRef = useRef<HTMLHeadingElement>(null);
+
+  useEffect(() => {
+    headingRef.current?.focus();
+  }, [workloads]);
+
   const totalMonthlyRequests = workloads.reduce(
     (sum, w) => sum + w.requestsPerMonth,
     0,
@@ -39,16 +54,42 @@ export function WorkloadSummaryReview({
       aria-labelledby="review-heading"
       className="mt-8 wrap-anywhere rounded-2xl border border-teal-200 bg-white p-6 shadow-sm sm:p-8"
     >
-      <div className="border-b border-slate-200 pb-5">
+      <div className="flex flex-col justify-between gap-4 border-b border-slate-200 pb-5 sm:flex-row sm:items-center">
         <h2
           id="review-heading"
+          ref={headingRef}
           tabIndex={-1}
-          ref={(heading) => { heading?.focus(); }}
           className="scroll-mt-24 text-xl font-semibold tracking-tight text-slate-900"
         >
           Validated workloads ({workloads.length})
         </h2>
+
+        <button
+          type="button"
+          onClick={onCalculateSavings}
+          className="inline-flex w-full shrink-0 items-center justify-center gap-2 rounded-lg bg-slate-900 px-5 py-2.5 text-sm font-semibold text-white shadow-xs transition-colors hover:bg-slate-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700 sm:w-auto"
+        >
+          <Calculator className="h-4 w-4 text-teal-400" aria-hidden="true" />
+          {hasResults ? "Recalculate savings" : "Calculate savings"}
+        </button>
       </div>
+
+      {engineIssues.length > 0 && (
+        <div
+          role="alert"
+          className="mt-5 rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-900"
+        >
+          <p className="inline-flex items-center gap-2 font-semibold">
+            <AlertCircle className="h-4 w-4 text-rose-700" aria-hidden="true" />
+            Calculation blocked by model or limit checks
+          </p>
+          <ul className="mt-2 list-disc space-y-1 pl-5 text-xs text-rose-800">
+            {engineIssues.map((issue, i) => (
+              <li key={`${issue.code}-${i}`}>{issue.message}</li>
+            ))}
+          </ul>
+        </div>
+      )}
 
       <div className="mt-6 grid gap-4 sm:grid-cols-3">
         <div className="min-w-0 rounded-xl border border-slate-200 bg-slate-50/70 p-4">

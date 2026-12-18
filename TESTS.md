@@ -1,7 +1,7 @@
 # TokenWise — Test Suite Documentation (`TESTS.md`)
 
 **Test Runner:** Vitest `5.1.2` (`vitest.config.mts`)  
-**Current Total (Day 2 Milestone 3 + Audit Fix):** **7 test files, 57 passing unit tests**
+**Current Total (Day 2 Milestone 4):** **8 test files, 63 passing unit/integration tests**
 
 ---
 
@@ -96,12 +96,21 @@ npm run test:watch
   11. Verifies equal- or higher-list-price verified candidates (`claude-haiku-5-5` vs `gpt-6-luna` on `800`-token prefix; `gemini-4-hydrogen` Batch vs `deepseek-v4-pro`) are included in post-discount optimization search with non-negative telescoping attribution.
   12. Validates `OptimizationOptions` bounds (`cacheHitRatePercent`, `deepseekOffPeakSharePercent`, `cacheStorageHoursPerMonth`), explicit unverified cache-floor assumption disclosures, and recursive zero-`BigInt` JSON safety across serialized portfolio DTOs.
 
+### 8. [tests/calculator-integration.test.tsx](file:///d:/TokenWise-LLM%20Cost%20Optimizer/tests/calculator-integration.test.tsx) — `6` tests (Day 2 Milestone 4)
+- **Purpose:** Integration and SSR markup checks bridging the `/calculator` UI and `/` landing preview to the deterministic engine:
+  1. Multi-workload `runCalculatorAnalysis` execution across `EXAMPLE_WORKLOADS` (`2` workloads) with strategy breakdown reconciliation.
+  2. `formatPicoUsdForDisplay` currency checks across `$0.00`, sub-micro-dollar (`< $0.000001`), sub-cent decimals, `$3.50`, and `$28,800.00`.
+  3. Rejection of workload payloads exceeding verified model `contextWindowTokens` (`CONTEXT_WINDOW_EXCEEDED`) and `maxOutputTokens` (`MAX_OUTPUT_EXCEEDED`).
+  4. `CalculatorAssumptionsSchema` bounds validation and deterministic savings recalculation when `cacheHitRatePercent` shifts from `80%` to `95%`.
+  5. SSR rendering assertions for `OptimizationResultsPanel` and `WorkloadResultCard` covering zero-savings messaging, `Quality requirement mismatch` alert, `Provisional` badge + separate provisional upside banner, and the isolated `Illustrative Meterline Committed-Capacity` card.
+  6. SSR rendering check confirming `IllustrativePreview` outputs exact `optimizeWorkload(EXAMPLE_WORKLOADS[0])` numbers.
+
 ---
 
-## Planned Tests (Day 2 Milestone 4 & Days 3–5 — Not Implemented Yet)
+## Planned Tests (Day 2 Milestone 5 & Days 3–5 — Not Implemented Yet)
 
-- **Day 2 (Milestone 4) — Calculator UI Integration Tests:**
-  - Verify `/calculator` displays engine results cleanly and invalidates stale results when workload inputs change.
+- **Day 2 (Milestone 5) — Live Browser E2E Verification:**
+  - Interactive Chrome verification (reloading `localStorage` drafts, form-edit stale result clearing, `375px` mobile overflow, zero console/hydration errors) once Chrome remote debugging is connected.
 - **Day 3 — Natural-Language LLM Extraction Validation Tests (minimum `2` tests required):**
   - Valid structured JSON extraction mapping into `WorkloadListSchema` + `inferredMetadata`.
   - Malformed / adversarial LLM output rejection and safe fallback handling.

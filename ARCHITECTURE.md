@@ -1,6 +1,6 @@
 # TokenWise — System Architecture (`ARCHITECTURE.md`)
 
-**Status:** Day 2 Milestone 3 (Deterministic Optimization Engine & Strategies) Implemented; `/calculator` Wiring (M4) & Days 3–5 Layers Planned
+**Status:** Day 2 Milestone 4 (Calculator Engine Integration & Reproducible Preview) Implemented; Days 3–5 Layers Planned
 **Client:** Meterline
 
 ---
@@ -10,8 +10,8 @@
 Day 1 establishes a cleanly layered Next.js App Router application with zero external API credentials:
 
 - **Presentation & Routing (`src/app/`, `src/components/`):**
-  - `/` (`src/app/page.tsx`): Static Server Component landing page composed of 10 sections (`HeroSection`, `IllustrativePreview`, `ProvidersSection`, `ProblemSection`, `HowItWorksSection`, `StrategiesSection`, `PrivacySection`, `FinalCtaSection`, `Footer`, plus minimal Client Components `Navbar` and `FaqSection`).
-  - `/calculator` (`src/app/calculator/page.tsx`): Server page shell hosting the Client Component `WorkloadCalculator`, `WorkloadCard`, `WorkloadSummaryReview`, and static `WorkloadGlossary`.
+  - `/` (`src/app/page.tsx`): Static Server Component landing page composed of 10 sections (`HeroSection`, `IllustrativePreview` powered live by `optimizeWorkload(EXAMPLE_WORKLOADS[0])`, `ProvidersSection`, `ProblemSection`, `HowItWorksSection`, `StrategiesSection`, `PrivacySection`, `FinalCtaSection`, `Footer`, plus minimal Client Components `Navbar` and `FaqSection`).
+  - `/calculator` (`src/app/calculator/page.tsx`): Server page shell hosting the Client Component `WorkloadCalculator`, `WorkloadCard`, `WorkloadSummaryReview`, `OptimizationResultsPanel`, `WorkloadResultCard`, and static `WorkloadGlossary`.
 - **Domain Data & Pure Lookups (`src/data/pricing-catalog.ts`, `src/lib/pricing/catalog.ts`, `src/types/pricing.ts`):**
   - Declarative dataset of `6` providers and `21` calculation-ready models normalized to USD per 1M tokens (re-verified `2026-12-18`), preserving conditional thresholds, context/output caps, and explicit `supported` / `unsupported` / `unverified` flags.
 - **Validation & Browser Persistence (`src/lib/validation/workload.ts`, `src/lib/storage/workload-storage.ts`, `src/types/workload.ts`):**
@@ -22,14 +22,11 @@ Day 1 establishes a cleanly layered Next.js App Router application with zero ext
   - `limits.ts`: Enforces combined `avgInputTokens + avgOutputTokens <= contextWindowTokens`, `avgOutputTokens <= maxOutputTokens` (marking unverified `null` output caps transparently), and whole-request long-context thresholds (`> 272K` OpenAI, `> 100K` Haiku 5.5).
   - `baseline.ts`: `calculateWorkloadBaseline` and `calculatePortfolioBaseline` compute standard on-demand monthly/annual spend estimates without optimization levers.
   - `recommendations.ts` + `model-tiers.ts`: `recommendWorkloadModels` and `recommendPortfolioModels` evaluate task-placed models across all 6 task categories and 3 quality requirements, never auto-applying provisional models to the primary recommended plan and reporting separate provisional upside.
-  - `strategies/` (`downgrade.ts`, `caching.ts`, `batch.ts`, `routing.ts`, `committed-capacity.ts`) + `optimization.ts`: Complete deterministic optimization pipeline evaluating competing allocation plans (`retain_current`, `model_downgrade`, `multi_tier_routing`) and per-segment non-double-counting discount modes (prompt caching with TTL writes/storage/floors/blocks, Batch API vs DeepSeek off-peak UTC, Groq/Mistral non-stacking isolation, and separate hypothetical 20% Meterline committed capacity).
+  - `strategies/` (`downgrade.ts`, `caching.ts`, `batch.ts`, `routing.ts`, `committed-capacity.ts`), `optimization.ts` + `calculator-runner.ts`: Complete deterministic optimization pipeline evaluating competing allocation plans (`retain_current`, `model_downgrade`, `multi_tier_routing`) and per-segment non-double-counting discount modes (prompt caching with TTL writes/storage/floors/blocks, Batch API vs DeepSeek off-peak UTC, Groq/Mistral non-stacking isolation, and separate hypothetical 20% Meterline committed capacity), bridged cleanly to `/calculator` via `runCalculatorAnalysis` and `CalculatorAssumptionsSchema`.
 
 ---
 
-## 2. Planned Final Architecture (Day 2 Milestone 4 & Days 3–6)
-
-- **Day 2 (Milestone 4) — Calculator Integration:**
-  - Connect `/calculator` validated review output to `optimizePortfolio` with explicit assumptions, verification dates, and separate provisional + committed-capacity cards.
+## 2. Planned Final Architecture (Days 3–6)
 - **Day 3 — Natural-Language Workload Intake (`src/app/api/intake/route.ts` + Gemini API):**
   - Server-side Route Handler calling Gemini (`GEMINI_API_KEY`) to extract structured workload fields + `inferredMetadata` (confidence and assumptions) validated strictly against `WorkloadListSchema` before populating the calculator. **The LLM never performs financial math.**
 - **Day 4 — Results Visualization, Report Persistence & Sharing:**
@@ -45,9 +42,9 @@ Day 1 establishes a cleanly layered Next.js App Router application with zero ext
 flowchart TB
   User["User Browser (Desktop / Mobile)"]
 
-  subgraph Day1["Implemented (Day 1 - Day 2 M3)"]
+  subgraph Day1["Implemented (Day 1 - Day 2 M4)"]
     Landing["/ Landing Page (Server Components)"]
-    CalcUI["/calculator Form & Review (Client Components)"]
+    CalcUI["/calculator Form, Review & Results UI (Client Components)"]
     Zod["Zod Validation & Types (src/lib/validation)"]
     Catalog["Verified Pricing Catalog (21 Models, 6 Providers)"]
     LocalStore["Versioned localStorage (tokenwise.workloads.v1)"]
@@ -56,7 +53,7 @@ flowchart TB
     OptEngine["Day 2 M3: 5-Strategy Optimizer (No Double Counting)"]
   end
 
-  subgraph Planned["Planned (Day 2 M4 & Days 3-5)"]
+  subgraph Planned["Planned (Days 3-5)"]
     IntakeAPI["Day 3: POST /api/intake (Server Route Handler)"]
     Gemini["Day 3: Gemini API (Structured JSON Extraction Only)"]
     RateLimit["Day 5: DB Rate Limit & Daily LLM Budget Guard"]
@@ -68,7 +65,8 @@ flowchart TB
 
   User --> Landing
   User --> CalcUI
-  Landing -->|"Open calculator CTA"| CalcUI
+  Landing -->|"Calculate my savings CTA"| CalcUI
+  Landing -->|"Live illustrative engine run"| OptEngine
   Landing -.->|"Reads provider counts"| Catalog
   CalcUI --> Zod
   CalcUI -->|"Filtered dropdowns"| Catalog
@@ -79,12 +77,12 @@ flowchart TB
   Catalog -->|"Task-tier quality matrix"| RecEngine
   RecEngine --> OptEngine
   Catalog -->|"Cache, batch & off-peak rules"| OptEngine
+  OptEngine -->|"Deterministic KPIs, strategy & workload cards"| CalcUI
 
   User -.->|"Day 3 natural-language prompt"| IntakeAPI
   IntakeAPI -.-> RateLimit
   IntakeAPI -.-> Gemini
   Gemini -.->|"Validated via Zod"| Zod
-  OptEngine -.->|"Day 2 M4 wire-up"| CalcUI
   OptEngine -.-> Charts
   OptEngine -.->|"Save report"| Supabase
   Supabase -.-> ShareRoute
@@ -106,8 +104,8 @@ flowchart TB
 
 ## 4. Data Flow
 
-1. **Manual Intake (Implemented Today):**
-   User edits workload rows in `WorkloadCalculator` → RHF + `zodResolver(CalculatorFormSchema)` validates fields and provider/model catalog membership → valid edits serialize into `localStorage` (`tokenwise.workloads.v1`) → submitting **Review workload** renders `WorkloadSummaryReview` with `BigInt`-safe token totals.
+1. **Manual Intake & Deterministic Analysis (Implemented Today):**
+   User edits workload rows in `WorkloadCalculator` → RHF + `zodResolver(CalculatorFormSchema)` validates fields and provider/model catalog membership → valid edits serialize into `localStorage` (`tokenwise.workloads.v1`) and invalidate any prior results so stale totals cannot remain visible → **Review workload** opens `WorkloadSummaryReview` → **Calculate savings** calls `runCalculatorAnalysis` (`calculatePortfolioBaseline` + `optimizePortfolio`) and renders `OptimizationResultsPanel` + `WorkloadResultCard` with editable `CalculatorAssumptions` and separate committed-capacity comparison.
 2. **Natural-Language Intake (Planned Day 3):**
    User submits plain-English workload description → `POST /api/intake` checks rate limit & daily LLM budget → Gemini extracts candidate JSON + `inferredMetadata` → server validates against `WorkloadListSchema` → user reviews and adjusts inferred fields in `/calculator`.
 3. **Optimization & Report Sharing (Planned Days 2 & 4):**

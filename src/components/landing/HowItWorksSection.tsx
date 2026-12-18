@@ -5,7 +5,7 @@ const STEPS = [
   {
     step: "01",
     icon: FileSpreadsheet,
-    status: "Available today (Day 1)",
+    status: "Available today",
     title: "Capture your production workloads",
     description:
       "Enter one or more LLM workloads manually with provider, model, monthly request volume, token sizes, repeated prefix share, batch eligibility, and quality tolerance. Natural-language intake joins on Day 3.",
@@ -13,10 +13,10 @@ const STEPS = [
   {
     step: "02",
     icon: Calculator,
-    status: "Planned (Day 2)",
+    status: "Available today",
     title: "Run deterministic cost & strategy math",
     description:
-      "Our rules engine evaluates exact provider rate cards—including context cliffs, cache write TTLs, and non-stacking batch policies—to quantify savings across task-matched models.",
+      "Our deterministic engine evaluates verified provider rate cards—including context cliffs, cache write TTLs, and non-stacking batch policies—to calculate savings without double-counting.",
   },
   {
     step: "03",

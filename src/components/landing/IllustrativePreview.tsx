@@ -1,7 +1,27 @@
-import { ArrowDownRight, Info, Layers } from "lucide-react";
+import Link from "next/link";
+import { ArrowDownRight, ArrowRight, Info, Layers } from "lucide-react";
+import { optimizeWorkload } from "@/lib/engine/optimization";
+import { formatPicoUsdForDisplay } from "@/lib/engine/precision";
+import { EXAMPLE_WORKLOADS, formatWholeNumber } from "@/lib/utils/workloads";
 import { Badge } from "@/components/ui/Badge";
 
 export function IllustrativePreview() {
+  const sampleWorkload = EXAMPLE_WORKLOADS[0]!;
+  const optimization = optimizeWorkload(sampleWorkload);
+
+  if (!optimization.ok) {
+    return null;
+  }
+
+  const res = optimization.data;
+  const baselineFormatted = formatPicoUsdForDisplay(
+    res.baselineMonthlyCostPicoUsd,
+  );
+  const optimizedFormatted = formatPicoUsdForDisplay(
+    res.optimizedMonthlyCostPicoUsd,
+  );
+  const savingsFormatted = formatPicoUsdForDisplay(res.monthlySavingsPicoUsd);
+
   return (
     <section
       aria-labelledby="preview-heading"
@@ -12,26 +32,30 @@ export function IllustrativePreview() {
           <div>
             <Badge variant="amber">
               <Info className="h-3.5 w-3.5" aria-hidden="true" />
-              Illustrative Example Only — Not Verified Customer Results
+              Illustrative Engine Example — Not Verified Customer Results
             </Badge>
             <h2
               id="preview-heading"
               className="mt-3 text-xl font-semibold tracking-tight text-slate-900 sm:text-2xl"
             >
-              Sample workload breakdown preview
+              Reproducible sample optimization breakdown
             </h2>
             <p className="mt-1 text-sm text-slate-600">
-              Hypothetical scenario showing how the upcoming Day 2 cost engine
-              will decompose model selection, prompt caching, and batching.
+              Computed directly by TokenWise&apos;s deterministic engine for a
+              single illustrative support-triage workload (
+              {res.pricingVerificationDates.join(", ")} rates).
             </p>
           </div>
           <div className="rounded-xl border border-teal-200 bg-teal-50/70 px-4 py-3 text-left md:text-right">
             <p className="text-xs font-medium uppercase tracking-wider text-teal-800">
-              Example Potential Reduction
+              Illustrative Engine Output ({res.savingsPercentage.toFixed(1)}% off)
             </p>
-            <p className="mt-0.5 inline-flex items-center gap-1 text-2xl font-semibold tabular-nums text-teal-900">
-              <ArrowDownRight className="h-5 w-5 text-teal-700" aria-hidden="true" />
-              Illustration: $11,600 → $1,190 / mo
+            <p className="mt-0.5 inline-flex items-center gap-1 text-xl font-semibold tabular-nums text-teal-900 sm:text-2xl">
+              <ArrowDownRight
+                className="h-5 w-5 text-teal-700"
+                aria-hidden="true"
+              />
+              {baselineFormatted} → {optimizedFormatted} / mo
             </p>
           </div>
         </div>
@@ -40,34 +64,36 @@ export function IllustrativePreview() {
           <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-5">
             <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-slate-500">
               <Layers className="h-3.5 w-3.5" aria-hidden="true" />
-              Example Input Workload
+              Illustrative Input Workload
             </div>
             <p className="mt-2 text-base font-semibold text-slate-900">
-              Support Ticket Classification &amp; Routing
+              Support Ticket Triage (`{sampleWorkload.id}`)
             </p>
             <dl className="mt-4 space-y-2 text-sm">
               <div className="flex justify-between gap-4">
                 <dt className="text-slate-600">Volume</dt>
                 <dd className="font-medium tabular-nums text-slate-900">
-                  2,000,000 req / mo
+                  {formatWholeNumber(sampleWorkload.requestsPerMonth)} req / mo
                 </dd>
               </div>
               <div className="flex justify-between gap-4">
                 <dt className="text-slate-600">Avg tokens (in / out)</dt>
                 <dd className="font-medium tabular-nums text-slate-900">
-                  1,200 / 100
+                  {formatWholeNumber(sampleWorkload.avgInputTokens)} /{" "}
+                  {formatWholeNumber(sampleWorkload.avgOutputTokens)}
                 </dd>
               </div>
               <div className="flex justify-between gap-4">
-                <dt className="text-slate-600">Repeated prefix</dt>
+                <dt className="text-slate-600">Prefix / Batch-eligible</dt>
                 <dd className="font-medium tabular-nums text-slate-900">
-                  70% (system + taxonomy)
+                  {sampleWorkload.repeatedPrefixPercent}% /{" "}
+                  {sampleWorkload.batchEligiblePercent}%
                 </dd>
               </div>
               <div className="flex justify-between gap-4">
                 <dt className="text-slate-600">Quality requirement</dt>
                 <dd className="font-medium text-slate-900">
-                  Good enough (capable)
+                  Cheapest that works (Economy+)
                 </dd>
               </div>
             </dl>
@@ -75,46 +101,54 @@ export function IllustrativePreview() {
 
           <div className="rounded-xl border border-slate-200 bg-white p-5">
             <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-              Example Unoptimized Baseline
+              Unoptimized Baseline ({res.originalDisplayName})
             </p>
             <p className="mt-2 text-base font-semibold text-slate-900">
-              Frontier Model (No Caching / Sync)
+              {baselineFormatted} / month on-demand
             </p>
             <p className="mt-2 text-sm leading-relaxed text-slate-600">
-              2.4B input tokens at $4.00/1M ($9,600) plus 200M output tokens
-              at $10.00–$20.00/1M illustrates how defaulting routine
-              classification to a flagship tier inflates monthly API spend.
+              2.4B input tokens at $8.00/1M ($19,200) plus 240M output tokens at
+              $40.00/1M ($9,600) illustrates how running routine ticket
+              classification on a flagship model inflates monthly spend.
             </p>
             <p className="mt-4 text-xs text-slate-500">
-              Example baseline: ~$11,600/month (hypothetical math).
+              Baseline on-demand estimate; no caching or batch applied.
             </p>
           </div>
 
           <div className="rounded-xl border border-teal-200 bg-teal-50/40 p-5">
             <p className="text-xs font-semibold uppercase tracking-wider text-teal-800">
-              Example Strategy Stack (Day 2 Engine)
+              Deterministic Strategy Stack ({res.primaryTargetDisplayName})
             </p>
             <p className="mt-2 text-base font-semibold text-slate-900">
-              Task-Matched Tier + Prefix Caching + Batching
+              Saves {savingsFormatted} / month ({optimizedFormatted} / mo total)
             </p>
             <ul className="mt-3 space-y-2 text-sm text-slate-700">
-              <li className="flex justify-between gap-3">
-                <span>1. Task-specific model downgrade</span>
-                <span className="font-medium text-teal-800">Primary lever</span>
-              </li>
-              <li className="flex justify-between gap-3">
-                <span>2. Repeated prefix caching (70%)</span>
-                <span className="font-medium text-teal-800">Input cut</span>
-              </li>
-              <li className="flex justify-between gap-3">
-                <span>3. Async batch / off-peak window</span>
-                <span className="font-medium text-teal-800">Up to 50%</span>
-              </li>
+              {res.appliedStrategies.map((strategy) => (
+                <li
+                  key={strategy.strategyId}
+                  className="flex justify-between gap-3"
+                >
+                  <span>{strategy.label}</span>
+                  <span className="shrink-0 font-medium tabular-nums text-teal-800">
+                    -
+                    {formatPicoUsdForDisplay(
+                      strategy.incrementalMonthlySavingsPicoUsd,
+                    )}
+                  </span>
+                </li>
+              ))}
             </ul>
-            <p className="mt-4 text-xs text-slate-600">
-              Illustrative figure only; actual Day 2 calculations run
-              deterministically per provider&apos;s exact rules.
-            </p>
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
+              <span>Assumes 80% warm cache hits; evals required first.</span>
+              <Link
+                href="/calculator#workload-entries"
+                className="inline-flex items-center gap-1 font-semibold text-teal-800 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700"
+              >
+                Reproduce in calculator
+                <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+              </Link>
+            </div>
           </div>
         </div>
       </div>
