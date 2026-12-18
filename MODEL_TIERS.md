@@ -150,3 +150,4 @@
    - **Gemini 4 trailing window:** Short multi-turn agent loops adding `< 2,050` tokens per turn miss full implicit caching benefits.
    - **Groq non-stacking:** Batch and caching discounts cannot be stacked on Groq.
    - **DeepSeek off-peak scheduling:** DeepSeek lacks a Batch API; savings require UTC off-peak scheduling.
+   - **Provisional safeguard & Milestone 3 consumption:** Optimization modules (`src/lib/engine/strategies/downgrade.ts`, `routing.ts`, `optimization.ts`) consume only `"verified"` placements (`evidence_backed` + confirmed `maxOutputTokens`) in the primary optimized plan while preserving `"provisional"` models as separate exploratory upside.

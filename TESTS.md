@@ -1,7 +1,7 @@
 # TokenWise — Test Suite Documentation (`TESTS.md`)
 
 **Test Runner:** Vitest `5.1.2` (`vitest.config.mts`)  
-**Current Total (Day 2 Milestone 2 + Safeguard Fix):** **6 test files, 45 passing unit tests**
+**Current Total (Day 2 Milestone 3):** **7 test files, 55 passing unit tests**
 
 ---
 
@@ -81,14 +81,25 @@ npm run test:watch
   12. Verifies safeguard retaining the current model when only provisional alternatives are cheaper (`gemini-4-hydrogen` on `chat` `good_enough`), exposing `$480/mo` separate provisional savings and zero primary savings.
   13. Parses `MODEL_TIERS.md` markdown tables programmatically to enforce `100%` parity with `MODEL_TASK_PLACEMENTS` in `src/data/model-tiers.ts`.
 
+### 7. [tests/optimization-engine.test.ts](file:///d:/TokenWise-LLM%20Cost%20Optimizer/tests/optimization-engine.test.ts) — `10` tests (Day 2 Milestone 3)
+- **Purpose:** Hand-calculated and invariant verification for all five optimization strategies and the non-double-counting pipeline (`src/lib/engine/optimization.ts` and `src/lib/engine/strategies/*`):
+  1. Verified model downgrade calculations respecting task quality tiers.
+  2. Non-greedy plan selection proving `retain_current` + prompt caching (`$244.40/mo` on `claude-sonnet-5-5`) beats uncached downgrade (`$375/mo` on `gemini-4-hydrogen` where `1,800 < 4,096` prefix floor).
+  3. Exclusion of provisional models from primary optimized savings while preserving separate provisional upside.
+  4. Minimum cacheable prefix boundaries (`512` Anthropic, `4,096` Gemini 4 with pre-`2027-01-12` no-write-surcharge verification) and `64`-token Mistral block increments.
+  5. Separation of `repeatedPrefixPercent` vs `cacheHitRatePercent` (`80%` vs net-negative `10%` guard), `gemini-3.5-flash-lite` `$1/1M/hr` storage cost threshold (`1,000` vs `100,000` req/mo), and unsupported caching exclusion (`ministral-8b-latest`).
+  6. `0%`, `30%`, and `100%` Batch API shares plus DeepSeek's separate off-peak UTC scheduling (`batch_processing` cleanly rejected).
+  7. Multi-tier routing allocation (`allowModelDowngrade: false`), Downgrade vs Routing competition, `must_stay_frontier` protection, and invalid option rejection.
+  8. Compatible stacking (Anthropic `claude-opus-5-5`) vs strict non-stacking and overlapping cache/batch segments (Groq `openai/gpt-oss-120b` `100%` batch vs `60%` batch + `50%` prefix).
+  9. Separate illustrative `20%` Meterline committed-capacity scenario, no-savings workload, and zero-cost baseline safety.
+  10. Multi-workload portfolio aggregation, `10^13`-token `BigInt` precision, universal non-negative/telescoping/segment-reconciliation invariants, and JSON-safe DTO roundtrip serialization.
+
 ---
 
-## Planned Tests (Day 2 Milestones 3–5 & Days 3–5 — Not Implemented Yet)
+## Planned Tests (Day 2 Milestone 4 & Days 3–5 — Not Implemented Yet)
 
-- **Day 2 (Milestones 3–5) — Five Optimization Strategies & Calculator UI Integration Tests:**
-  - Prompt caching savings respecting minimum token floors (`512`, `1,024`, `2,050`, `4,096`) and TTL write/storage costs.
-  - Batch API vs. DeepSeek off-peak UTC calculations, including Groq's non-stacking cache/batch rule.
-  - Multi-tier routing, hypothetical committed-capacity scenario, double-counting prevention, and reconciliation tests.
+- **Day 2 (Milestone 4) — Calculator UI Integration Tests:**
+  - Verify `/calculator` displays engine results cleanly and invalidates stale results when workload inputs change.
 - **Day 3 — Natural-Language LLM Extraction Validation Tests (minimum `2` tests required):**
   - Valid structured JSON extraction mapping into `WorkloadListSchema` + `inferredMetadata`.
   - Malformed / adversarial LLM output rejection and safe fallback handling.

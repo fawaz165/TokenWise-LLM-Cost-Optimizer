@@ -1,6 +1,6 @@
 # TokenWise — System Architecture (`ARCHITECTURE.md`)
 
-**Status:** Day 2 Milestone 2 (Baseline Cost Engine & Task-Aware Model Recommendations) Implemented; Optimization Strategies & Days 3–5 Layers Planned
+**Status:** Day 2 Milestone 3 (Deterministic Optimization Engine & Strategies) Implemented; `/calculator` Wiring (M4) & Days 3–5 Layers Planned
 **Client:** Meterline
 
 ---
@@ -17,18 +17,19 @@ Day 1 establishes a cleanly layered Next.js App Router application with zero ext
 - **Validation & Browser Persistence (`src/lib/validation/workload.ts`, `src/lib/storage/workload-storage.ts`, `src/types/workload.ts`):**
   - `WorkloadSchema`, `WorkloadListSchema`, and `CalculatorFormSchema` act as the single source of truth for runtime validation and TypeScript types (`z.infer`).
   - `workload-storage.ts` reads/writes a versioned JSON envelope (`tokenwise.workloads.v1`) after client mount hydration, strips unexpected keys via Zod before saving, and recovers cleanly from corrupted JSON, version mismatches, or blocked storage.
-- **Deterministic Baseline & Recommendation Engines (`src/lib/engine/`, `src/data/model-tiers.ts`, `src/types/engine.ts`, `src/types/recommendation.ts` — Day 2 Milestones 1–2):**
-  - `precision.ts`: Exact `BigInt` token arithmetic and `10^-12` (`picoUsd`) decimal-safe monetary calculations with zero intermediate rounding plus JSON-safe serialization DTOs (`serializeWorkloadBaseline`, `serializePortfolioBaseline`, `serializeWorkloadRecommendation`, `serializePortfolioRecommendations`).
+- **Deterministic Baseline, Recommendation & Optimization Engines (`src/lib/engine/`, `src/data/model-tiers.ts`, `src/types/engine.ts`, `src/types/recommendation.ts`, `src/types/optimization.ts` — Day 2 Milestones 1–3):**
+  - `precision.ts`: Exact `BigInt` token arithmetic and `10^-12` (`picoUsd`) decimal-safe monetary calculations with zero intermediate rounding plus JSON-safe serialization DTOs.
   - `limits.ts`: Enforces combined `avgInputTokens + avgOutputTokens <= contextWindowTokens`, `avgOutputTokens <= maxOutputTokens` (marking unverified `null` output caps transparently), and whole-request long-context thresholds (`> 272K` OpenAI, `> 100K` Haiku 5.5).
   - `baseline.ts`: `calculateWorkloadBaseline` and `calculatePortfolioBaseline` compute standard on-demand monthly/annual spend estimates without optimization levers.
-  - `recommendations.ts` + `model-tiers.ts`: `recommendWorkloadModels` and `recommendPortfolioModels` evaluate task-placed models across all 6 task categories and 3 quality requirements, filtering by verified pricing, GA release status, combined context/output limits, and model-specific pricing thresholds, and ranking up to 3 strictly cheaper alternatives deterministically while retaining current models when no cheaper option qualifies.
+  - `recommendations.ts` + `model-tiers.ts`: `recommendWorkloadModels` and `recommendPortfolioModels` evaluate task-placed models across all 6 task categories and 3 quality requirements, never auto-applying provisional models to the primary recommended plan and reporting separate provisional upside.
+  - `strategies/` (`downgrade.ts`, `caching.ts`, `batch.ts`, `routing.ts`, `committed-capacity.ts`) + `optimization.ts`: Complete deterministic optimization pipeline evaluating competing allocation plans (`retain_current`, `model_downgrade`, `multi_tier_routing`) and per-segment non-double-counting discount modes (prompt caching with TTL writes/storage/floors/blocks, Batch API vs DeepSeek off-peak UTC, Groq/Mistral non-stacking isolation, and separate hypothetical 20% Meterline committed capacity).
 
 ---
 
-## 2. Planned Final Architecture (Day 2 Milestones 3–5 & Days 3–6)
+## 2. Planned Final Architecture (Day 2 Milestone 4 & Days 3–6)
 
-- **Day 2 (Milestones 3–4) — Five Optimization Strategies & Calculator Wiring:**
-  - Five non-double-counting optimization modules (downgrade, caching, batch/off-peak, routing, hypothetical committed capacity) and `/calculator` UI integration.
+- **Day 2 (Milestone 4) — Calculator Integration:**
+  - Connect `/calculator` validated review output to `optimizePortfolio` with explicit assumptions, verification dates, and separate provisional + committed-capacity cards.
 - **Day 3 — Natural-Language Workload Intake (`src/app/api/intake/route.ts` + Gemini API):**
   - Server-side Route Handler calling Gemini (`GEMINI_API_KEY`) to extract structured workload fields + `inferredMetadata` (confidence and assumptions) validated strictly against `WorkloadListSchema` before populating the calculator. **The LLM never performs financial math.**
 - **Day 4 — Results Visualization, Report Persistence & Sharing:**
@@ -44,7 +45,7 @@ Day 1 establishes a cleanly layered Next.js App Router application with zero ext
 flowchart TB
   User["User Browser (Desktop / Mobile)"]
 
-  subgraph Day1["Implemented (Day 1 - Day 2 M2)"]
+  subgraph Day1["Implemented (Day 1 - Day 2 M3)"]
     Landing["/ Landing Page (Server Components)"]
     CalcUI["/calculator Form & Review (Client Components)"]
     Zod["Zod Validation & Types (src/lib/validation)"]
@@ -52,13 +53,13 @@ flowchart TB
     LocalStore["Versioned localStorage (tokenwise.workloads.v1)"]
     BaselineEngine["Day 2 M1: Baseline Cost Engine (BigInt + pico-USD)"]
     RecEngine["Day 2 M2: Quality-Aware Model Recommendations"]
+    OptEngine["Day 2 M3: 5-Strategy Optimizer (No Double Counting)"]
   end
 
-  subgraph Planned["Planned (Day 2 M3-4 & Days 3-5)"]
+  subgraph Planned["Planned (Day 2 M4 & Days 3-5)"]
     IntakeAPI["Day 3: POST /api/intake (Server Route Handler)"]
     Gemini["Day 3: Gemini API (Structured JSON Extraction Only)"]
     RateLimit["Day 5: DB Rate Limit & Daily LLM Budget Guard"]
-    OptEngine["Day 2 M3: 5-Strategy Optimizer (Cache, Batch, Route, Committed)"]
     Charts["Day 4: Recharts Cost Visualizations"]
     Supabase["Day 4: Supabase PostgreSQL (Saved & Shared Reports)"]
     ShareRoute["Day 4: /r/[slug] Public Report + ImageResponse OG"]
@@ -76,18 +77,30 @@ flowchart TB
   Catalog --> BaselineEngine
   BaselineEngine --> RecEngine
   Catalog -->|"Task-tier quality matrix"| RecEngine
+  RecEngine --> OptEngine
+  Catalog -->|"Cache, batch & off-peak rules"| OptEngine
 
   User -.->|"Day 3 natural-language prompt"| IntakeAPI
   IntakeAPI -.-> RateLimit
   IntakeAPI -.-> Gemini
   Gemini -.->|"Validated via Zod"| Zod
-  RecEngine -.-> OptEngine
-  Catalog -.->|"Day 2 rate cards"| OptEngine
+  OptEngine -.->|"Day 2 M4 wire-up"| CalcUI
   OptEngine -.-> Charts
   OptEngine -.->|"Save report"| Supabase
   Supabase -.-> ShareRoute
   OptEngine -.->|"Email summary"| Resend
 ```
+
+### Optimization Pipeline Order & Double-Counting Prevention (Milestone 3)
+
+1. **Baseline (`baseline.ts`):** Computes standard on-demand cost (`baselineMonthlyCostPicoUsd`) without any discount multipliers.
+2. **Quality-Aware Allocation (`downgrade.ts`, `routing.ts`):** Evaluates three mutually exclusive traffic allocation plans: `retain_current`, verified `model_downgrade` candidates (excluding `provisional` entries from automatic primary application), and competing `multi_tier_routing` (`40%` default easy split, disabled under `must_stay_frontier`).
+3. **Non-Greedy Per-Segment Discount Selection (`caching.ts`, `batch.ts`):** Evaluates all four valid discount modes (`none`, `cache_only`, `async_only`, `async_plus_cache`) per homogeneous request slice rather than locking greedily into an uncached downgrade before testing caching:
+   - When `batchStacksWithCache === true` (OpenAI, Anthropic, Google Gemini), Batch API cuts standard and cached read/write rates symmetrically (storing explicit Gemini 3.5 Flash-Lite `$1/1M/hr` storage once per workload slice).
+   - When `batchStacksWithCache === false` (Groq) or `null` (Mistral), Batch and Prompt Caching apply only to disjoint slices (`batchEligiblePercent` vs remaining realtime requests), guaranteeing zero stacking on the same request.
+   - DeepSeek excludes `batch_processing` and applies `deepseek_off_peak` separately to a conservative `50%` (configurable) schedulable share of batch-eligible traffic.
+4. **Telescoping Incremental Attribution:** Records `downgrade` or `routing` (`baseline - uncachedAllocationCost`), then `batch` or `deepseek_off_peak` (`uncachedAllocationCost - afterAsyncCost`), then `prompt_caching` (`afterAsyncCost - finalCost`), ensuring non-negative terms that sum strictly to `baseline - finalCost`.
+5. **Separate Illustrative Scenario (`committed-capacity.ts`):** Computes Meterline's hypothetical `20%` flat discount off baseline list-price spend strictly separately from primary optimization totals.
 
 ---
 

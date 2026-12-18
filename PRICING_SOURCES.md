@@ -139,3 +139,12 @@
   - **Batch & Cache do NOT stack (`batchStacksWithCache: false`):** On GPT-OSS models, automatic prompt caching (`50%` off input, ~2h TTL) and Batch API (`50%` off, 24h–7d window) cannot be combined for a compounding discount.
   - **Qwen Preview exclusions:** Groq does not offer cached input pricing on `qwen/qwen3.8-27b` (`unsupported`), and Batch API eligibility for the preview model was not confirmed (`unverified`).
   - **Llama limitation:** Meta Llama weights on Groq shifted to Enterprise/Contact Sales pricing for self-serve users, so they are excluded rather than inventing public list prices.
+
+---
+
+## 7. Milestone 3 Deterministic Optimization Modeling Rules (`2026-12-18`)
+
+- **Cache Hit Rate vs. Repeated Prefix:** `repeatedPrefixPercent` determines candidate prefix tokens per request (`floor` + `64`-token blocks on Mistral); `cacheHitRatePercent` (default `80%`) determines hit vs. write-miss request shares independently.
+- **Explicit TTL Writes & Storage Costs:** OpenAI/Anthropic apply `1.25x` (`30m`/`5m`) or `2.5x`/`2.0x` (`12h`/`1h`) write pricing (preserving `long_context` scaling); Gemini 4 (`>= 4,096` tokens) incurs standard input on misses prior to `2027-01-12`; `gemini-3.5-flash-lite` adds `$1.00/1M/hr x cacheStorageHoursPerMonth` (`720h` default) once per prefix and aborts caching if net cost fails to beat uncached cost.
+- **Provider Non-Stacking & Off-Peak Policies:** Groq (`batchStacksWithCache: false`) and Mistral (`batchStacksWithCache: null`) restrict Batch and Prompt Caching to disjoint request slices; DeepSeek (`batchSupport: "unsupported"`) excludes Batch API and models off-peak UTC scheduling separately (`50%` conservative default schedulable share of `batchEligiblePercent`).
+- **Committed Capacity:** Meterline's hypothetical `20%` discount applies strictly to baseline list spend and never stacks with caching, batch, or downgrade optimization.
