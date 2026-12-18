@@ -76,6 +76,11 @@ export interface WorkloadRecommendationResult {
   readonly recommendedAction: "switch_model" | "retain_current";
   readonly recommendedModel: RecommendationAlternative | null;
   readonly alternatives: readonly RecommendationAlternative[];
+  readonly bestProvisionalAlternative: RecommendationAlternative | null;
+  readonly provisionalAdditionalMonthlySavingsPicoUsd: bigint;
+  readonly provisionalAdditionalAnnualSavingsPicoUsd: bigint;
+  readonly provisionalAdditionalMonthlySavingsUsd: number;
+  readonly provisionalAdditionalAnnualSavingsUsd: number;
   readonly fewerAlternativesReason: string | null;
   readonly rejectedCandidateSummary: readonly {
     readonly modelId: string;
@@ -95,6 +100,10 @@ export interface PortfolioRecommendationResult {
   readonly totalMonthlySavingsUsd: number;
   readonly totalAnnualSavingsUsd: number;
   readonly totalSavingsPercentage: number;
+  readonly totalProvisionalAdditionalMonthlySavingsPicoUsd: bigint;
+  readonly totalProvisionalAdditionalAnnualSavingsPicoUsd: bigint;
+  readonly totalProvisionalAdditionalMonthlySavingsUsd: number;
+  readonly totalProvisionalAdditionalAnnualSavingsUsd: number;
   readonly evaluationDisclaimer: string;
 }
 
@@ -152,6 +161,13 @@ export interface SerializedWorkloadRecommendationResult {
   readonly recommendedAction: "switch_model" | "retain_current";
   readonly recommendedModel: SerializedRecommendationAlternative | null;
   readonly alternatives: readonly SerializedRecommendationAlternative[];
+  readonly bestProvisionalAlternative: SerializedRecommendationAlternative | null;
+  readonly provisionalAdditionalMonthlySavingsPicoUsd: string;
+  readonly provisionalAdditionalAnnualSavingsPicoUsd: string;
+  readonly provisionalAdditionalMonthlySavingsUsdExact: string;
+  readonly provisionalAdditionalAnnualSavingsUsdExact: string;
+  readonly provisionalAdditionalMonthlySavingsUsd: number;
+  readonly provisionalAdditionalAnnualSavingsUsd: number;
   readonly fewerAlternativesReason: string | null;
   readonly rejectedCandidateSummary: readonly {
     readonly modelId: string;
@@ -175,5 +191,11 @@ export interface SerializedPortfolioRecommendationResult {
   readonly totalMonthlySavingsUsd: number;
   readonly totalAnnualSavingsUsd: number;
   readonly totalSavingsPercentage: number;
+  readonly totalProvisionalAdditionalMonthlySavingsPicoUsd: string;
+  readonly totalProvisionalAdditionalAnnualSavingsPicoUsd: string;
+  readonly totalProvisionalAdditionalMonthlySavingsUsdExact: string;
+  readonly totalProvisionalAdditionalAnnualSavingsUsdExact: string;
+  readonly totalProvisionalAdditionalMonthlySavingsUsd: number;
+  readonly totalProvisionalAdditionalAnnualSavingsUsd: number;
   readonly evaluationDisclaimer: string;
 }

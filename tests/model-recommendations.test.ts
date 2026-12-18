@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { MODEL_TASK_PLACEMENTS } from "@/data/model-tiers";
 import { PICO_USD_PER_USD } from "@/lib/engine/precision";
@@ -97,10 +99,21 @@ describe("Task-aware model quality recommendations (Day 2 Milestone 2)", () => {
           a.taskQualityTier === "capable" || a.taskQualityTier === "frontier",
       ),
     ).toBe(true);
-    // For code_generation (Capable): mistral-large-latest ($0.70/$2.10) = $175/mo
-    expect(capable.data.recommendedModel?.modelId).toBe("mistral-large-latest");
+    // For code_generation (Capable): mistral-large-latest ($175/mo) is provisional (unverified maxOutputTokens),
+    // so primary verified recommendation selects deepseek-v4-pro ($1.32/$3.96 => $330/mo), while keeping
+    // mistral-large-latest in alternatives + separate provisional opportunity ($155/mo additional upside).
+    expect(capable.data.recommendedModel?.modelId).toBe("deepseek-v4-pro");
+    expect(capable.data.recommendedModel?.recommendationConfidence).toBe(
+      "verified",
+    );
     expect(capable.data.recommendedModel?.estimatedMonthlyCostPicoUsd).toBe(
-      175n * PICO_USD_PER_USD,
+      330n * PICO_USD_PER_USD,
+    );
+    expect(capable.data.bestProvisionalAlternative?.modelId).toBe(
+      "mistral-large-latest",
+    );
+    expect(capable.data.provisionalAdditionalMonthlySavingsPicoUsd).toBe(
+      155n * PICO_USD_PER_USD,
     );
 
     const economy = recommendWorkloadModels({
@@ -184,13 +197,28 @@ describe("Task-aware model quality recommendations (Day 2 Milestone 2)", () => {
       "gpt-6-luna",
     ]);
 
-    const top = res.data.recommendedModel!;
-    expect(top.estimatedMonthlyCostPicoUsd).toBe(usdToPico(2.25));
-    expect(top.monthlySavingsPicoUsd).toBe(usdToPico(137.75));
-    expect(top.annualSavingsPicoUsd).toBe(usdToPico(1653));
-    expect(top.savingsPercentage).toBeCloseTo(98.3928, 3);
-    expect(top.recommendationConfidence).toBe("provisional");
-    expect(top.outputLimitVerified).toBe(false);
+    // Primary verified recommendation selects claude-haiku-5-5 ($3.50/mo, verified);
+    // ministral-8b-latest ($2.25/mo, provisional) is preserved as rank #1 alternative
+    // and reported separately in bestProvisionalAlternative ($1.25/mo additional upside).
+    const primary = res.data.recommendedModel!;
+    expect(primary.modelId).toBe("claude-haiku-5-5");
+    expect(primary.rank).toBe(2);
+    expect(primary.recommendationConfidence).toBe("verified");
+    expect(primary.estimatedMonthlyCostPicoUsd).toBe(usdToPico(3.5));
+    expect(primary.monthlySavingsPicoUsd).toBe(usdToPico(136.5));
+    expect(primary.annualSavingsPicoUsd).toBe(usdToPico(1638));
+
+    const prov = res.data.bestProvisionalAlternative!;
+    expect(prov.modelId).toBe("ministral-8b-latest");
+    expect(prov.estimatedMonthlyCostPicoUsd).toBe(usdToPico(2.25));
+    expect(prov.recommendationConfidence).toBe("provisional");
+    expect(prov.outputLimitVerified).toBe(false);
+    expect(res.data.provisionalAdditionalMonthlySavingsPicoUsd).toBe(
+      usdToPico(1.25),
+    );
+    expect(res.data.provisionalAdditionalAnnualSavingsPicoUsd).toBe(
+      usdToPico(15),
+    );
 
     // Ensure pending research model ministral-3b-latest was explicitly rejected
     const rejectedIds = res.data.rejectedCandidateSummary.map((r) => r.modelId);
@@ -460,5 +488,163 @@ describe("Task-aware model quality recommendations (Day 2 Milestone 2)", () => {
       usdToPico(2803.5).toString(),
     );
     expect(parsed.workloads[1].recommendedAction).toBe("retain_current");
+  });
+
+  it("never auto-applies provisional models to the primary plan when only provisional alternatives are cheaper", () => {
+    // chat + good_enough on gemini-4-hydrogen ($1.50/$7.50 => $525/mo at 100K req, 1,000 in, 500 out):
+    // only mistral-small-latest ($0.15/$0.60 => $45/mo, provisional) is strictly cheaper.
+    // Safeguard: primary plan must retain gemini-4-hydrogen ($0 primary savings) while displaying
+    // mistral-small-latest in alternatives + provisionalAdditionalMonthlySavingsPicoUsd ($480/mo).
+    const res = recommendWorkloadModels({
+      id: "provisional-safeguard",
+      providerId: "google",
+      modelId: "gemini-4-hydrogen",
+      requestsPerMonth: 100_000,
+      avgInputTokens: 1_000,
+      avgOutputTokens: 500,
+      taskType: "chat",
+      qualityRequirement: "good_enough",
+      repeatedPrefixPercent: 0,
+      batchEligiblePercent: 0,
+    });
+
+    expect(res.ok).toBe(true);
+    if (!res.ok) return;
+
+    expect(res.data.recommendedAction).toBe("retain_current");
+    expect(res.data.recommendedModel).toBeNull();
+    expect(res.data.alternatives).toHaveLength(1);
+    expect(res.data.alternatives[0]?.modelId).toBe("mistral-small-latest");
+    expect(res.data.alternatives[0]?.recommendationConfidence).toBe(
+      "provisional",
+    );
+    expect(res.data.bestProvisionalAlternative?.modelId).toBe(
+      "mistral-small-latest",
+    );
+    expect(res.data.provisionalAdditionalMonthlySavingsPicoUsd).toBe(
+      usdToPico(480),
+    );
+    expect(res.data.fewerAlternativesReason).toContain(
+      "No verified cheaper alternative qualifies",
+    );
+    expect(res.data.evaluationDisclaimer).toContain(
+      "never guarantee identical output quality",
+    );
+
+    // Portfolio total must reflect $0 verified primary savings and separate $480 provisional upside
+    const portfolio = recommendPortfolioModels([
+      {
+        id: "provisional-safeguard",
+        providerId: "google",
+        modelId: "gemini-4-hydrogen",
+        requestsPerMonth: 100_000,
+        avgInputTokens: 1_000,
+        avgOutputTokens: 500,
+        taskType: "chat",
+        qualityRequirement: "good_enough",
+        repeatedPrefixPercent: 0,
+        batchEligiblePercent: 0,
+      },
+    ]);
+    expect(portfolio.ok).toBe(true);
+    if (!portfolio.ok) return;
+    expect(portfolio.data.totalMonthlySavingsPicoUsd).toBe(0n);
+    expect(portfolio.data.totalRecommendedMonthlyCostPicoUsd).toBe(
+      usdToPico(525),
+    );
+    expect(portfolio.data.totalProvisionalAdditionalMonthlySavingsPicoUsd).toBe(
+      usdToPico(480),
+    );
+
+    const dto = serializePortfolioRecommendations(portfolio.data);
+    expect(dto.totalProvisionalAdditionalMonthlySavingsPicoUsd).toBe(
+      usdToPico(480).toString(),
+    );
+  });
+
+  it("keeps MODEL_TIERS.md and src/data/model-tiers.ts 100% consistent", () => {
+    const md = readFileSync(
+      path.resolve(process.cwd(), "MODEL_TIERS.md"),
+      "utf8",
+    );
+    const sectionMap = new Map<string, TaskType>([
+      ["### 1. Chat (`chat`)", "chat"],
+      [
+        "### 2. Classification & Extraction (`classification_extraction`)",
+        "classification_extraction",
+      ],
+      ["### 3. Summarisation (`summarisation`)", "summarisation"],
+      ["### 4. Code Generation (`code_generation`)", "code_generation"],
+      ["### 5. RAG / Q&A (`rag_qa`)", "rag_qa"],
+      [
+        "### 6. Agentic / Multi-Step Workflows (`agentic_multi_step`)",
+        "agentic_multi_step",
+      ],
+    ]);
+
+    const tierNormalize: Record<string, string> = {
+      Frontier: "frontier",
+      Capable: "capable",
+      Economy: "economy",
+      "Pending research": "economy",
+    };
+    const statusNormalize: Record<string, string> = {
+      "Evidence-backed": "evidence_backed",
+      Provisional: "provisional",
+      "Pending research": "pending_research",
+    };
+
+    const parsedEntries: {
+      taskType: TaskType;
+      modelId: string;
+      tier: string;
+      status: string;
+    }[] = [];
+
+    let currentTask: TaskType | null = null;
+    for (const rawLine of md.split(/\r?\n/)) {
+      const line = rawLine.trim();
+      const matchedTask = sectionMap.get(line);
+      if (matchedTask) {
+        currentTask = matchedTask;
+        continue;
+      }
+      if (line.startsWith("---")) {
+        currentTask = null;
+        continue;
+      }
+      if (!currentTask || !line.startsWith("| `")) {
+        continue;
+      }
+      const cols = line
+        .split("|")
+        .slice(1, -1)
+        .map((c) => c.trim());
+      if (cols.length < 3) continue;
+      const modelId = cols[0]!.replace(/^`|`$/g, "");
+      const tier = tierNormalize[cols[1]!];
+      const status = statusNormalize[cols[2]!];
+      expect(tier, `Unknown tier ${cols[1]} in MODEL_TIERS.md`).toBeDefined();
+      expect(status, `Unknown status ${cols[2]} in MODEL_TIERS.md`).toBeDefined();
+      parsedEntries.push({
+        taskType: currentTask,
+        modelId,
+        tier: tier!,
+        status: status!,
+      });
+    }
+
+    expect(parsedEntries).toHaveLength(MODEL_TASK_PLACEMENTS.length);
+    for (const entry of parsedEntries) {
+      const match = MODEL_TASK_PLACEMENTS.find(
+        (p) => p.taskType === entry.taskType && p.modelId === entry.modelId,
+      );
+      expect(
+        match,
+        `Missing ${entry.modelId} for ${entry.taskType} in src/data/model-tiers.ts`,
+      ).toBeDefined();
+      expect(match?.tier).toBe(entry.tier);
+      expect(match?.evidenceStatus).toBe(entry.status);
+    }
   });
 });

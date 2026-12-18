@@ -292,14 +292,45 @@ export function recommendWorkloadModels(
     return compareStringsAscii(a.modelId, b.modelId);
   });
 
-  const topThree = eligibleAlternatives.slice(0, 3).map((item, idx) => ({
+  const rankedEligible = eligibleAlternatives.map((item, idx) => ({
     ...item,
     rank: idx + 1,
   }));
+  const topThree = rankedEligible.slice(0, 3);
 
-  const recommendedModel = topThree[0] ?? null;
+  // Safeguard: never auto-apply a provisional candidate (e.g. provisional evidence
+  // or unverified maxOutputTokens) to the primary recommended plan.
+  const recommendedModel =
+    rankedEligible.find(
+      (candidate) => candidate.recommendationConfidence === "verified",
+    ) ?? null;
   const recommendedAction =
     recommendedModel !== null ? "switch_model" : "retain_current";
+
+  const primaryMonthlyCostPicoUsd = recommendedModel
+    ? recommendedModel.estimatedMonthlyCostPicoUsd
+    : currentBaseline.monthlyTotalCostPicoUsd;
+
+  const bestProvisionalAlternative =
+    rankedEligible.find(
+      (candidate) =>
+        candidate.recommendationConfidence === "provisional" &&
+        candidate.estimatedMonthlyCostPicoUsd < primaryMonthlyCostPicoUsd,
+    ) ?? null;
+
+  const provisionalAdditionalMonthlySavingsPicoUsd = bestProvisionalAlternative
+    ? primaryMonthlyCostPicoUsd -
+      bestProvisionalAlternative.estimatedMonthlyCostPicoUsd
+    : 0n;
+  const provisionalAdditionalAnnualSavingsPicoUsd =
+    provisionalAdditionalMonthlySavingsPicoUsd * 12n;
+
+  const provisionalCount = rankedEligible.filter(
+    (c) => c.recommendationConfidence === "provisional",
+  ).length;
+  const verifiedCount = rankedEligible.filter(
+    (c) => c.recommendationConfidence === "verified",
+  ).length;
 
   let fewerAlternativesReason: string | null = null;
   if (topThree.length === 0) {
@@ -307,6 +338,10 @@ export function recommendWorkloadModels(
       currentBaseline.monthlyTotalCostPicoUsd === 0n
         ? "Baseline cost is $0.00, so no strictly cheaper alternative exists."
         : `No eligible catalog model for ${workload.taskType} (${workload.qualityRequirement}) is strictly cheaper than ${currentBaseline.displayName} while meeting context and output limits; retaining current model.`;
+  } else if (verifiedCount === 0 && provisionalCount > 0) {
+    fewerAlternativesReason = `No verified cheaper alternative qualifies for ${workload.taskType} (${workload.qualityRequirement}); retaining ${currentBaseline.displayName} in the primary plan while ${provisionalCount} provisional ${
+      provisionalCount === 1 ? "alternative remains" : "alternatives remain"
+    } listed separately for evaluation.`;
   } else if (topThree.length < 3) {
     fewerAlternativesReason = `Only ${topThree.length} eligible ${
       topThree.length === 1 ? "alternative meets" : "alternatives meet"
@@ -330,6 +365,15 @@ export function recommendWorkloadModels(
       recommendedAction,
       recommendedModel,
       alternatives: topThree,
+      bestProvisionalAlternative,
+      provisionalAdditionalMonthlySavingsPicoUsd,
+      provisionalAdditionalAnnualSavingsPicoUsd,
+      provisionalAdditionalMonthlySavingsUsd: picoUsdToNumber(
+        provisionalAdditionalMonthlySavingsPicoUsd,
+      ),
+      provisionalAdditionalAnnualSavingsUsd: picoUsdToNumber(
+        provisionalAdditionalAnnualSavingsPicoUsd,
+      ),
       fewerAlternativesReason,
       rejectedCandidateSummary,
       evaluationDisclaimer: RECOMMENDATION_EVAL_DISCLAIMER,
@@ -370,17 +414,22 @@ export function recommendPortfolioModels(
 
   let totalBaselineMonthlyCostPicoUsd = 0n;
   let totalRecommendedMonthlyCostPicoUsd = 0n;
+  let totalProvisionalAdditionalMonthlySavingsPicoUsd = 0n;
 
   for (const row of workloadResults) {
     totalBaselineMonthlyCostPicoUsd += row.currentBaseline.monthlyTotalCostPicoUsd;
     totalRecommendedMonthlyCostPicoUsd += row.recommendedModel
       ? row.recommendedModel.estimatedMonthlyCostPicoUsd
       : row.currentBaseline.monthlyTotalCostPicoUsd;
+    totalProvisionalAdditionalMonthlySavingsPicoUsd +=
+      row.provisionalAdditionalMonthlySavingsPicoUsd;
   }
 
   const totalMonthlySavingsPicoUsd =
     totalBaselineMonthlyCostPicoUsd - totalRecommendedMonthlyCostPicoUsd;
   const totalAnnualSavingsPicoUsd = totalMonthlySavingsPicoUsd * 12n;
+  const totalProvisionalAdditionalAnnualSavingsPicoUsd =
+    totalProvisionalAdditionalMonthlySavingsPicoUsd * 12n;
 
   return {
     ok: true,
@@ -401,6 +450,14 @@ export function recommendPortfolioModels(
       totalSavingsPercentage: computeSavingsPercentage(
         totalBaselineMonthlyCostPicoUsd,
         totalMonthlySavingsPicoUsd,
+      ),
+      totalProvisionalAdditionalMonthlySavingsPicoUsd,
+      totalProvisionalAdditionalAnnualSavingsPicoUsd,
+      totalProvisionalAdditionalMonthlySavingsUsd: picoUsdToNumber(
+        totalProvisionalAdditionalMonthlySavingsPicoUsd,
+      ),
+      totalProvisionalAdditionalAnnualSavingsUsd: picoUsdToNumber(
+        totalProvisionalAdditionalAnnualSavingsPicoUsd,
       ),
       evaluationDisclaimer: RECOMMENDATION_EVAL_DISCLAIMER,
     },
@@ -469,6 +526,23 @@ export function serializeWorkloadRecommendation(
       ? serializeAlternative(result.recommendedModel)
       : null,
     alternatives: result.alternatives.map(serializeAlternative),
+    bestProvisionalAlternative: result.bestProvisionalAlternative
+      ? serializeAlternative(result.bestProvisionalAlternative)
+      : null,
+    provisionalAdditionalMonthlySavingsPicoUsd:
+      result.provisionalAdditionalMonthlySavingsPicoUsd.toString(),
+    provisionalAdditionalAnnualSavingsPicoUsd:
+      result.provisionalAdditionalAnnualSavingsPicoUsd.toString(),
+    provisionalAdditionalMonthlySavingsUsdExact: picoUsdToDecimalString(
+      result.provisionalAdditionalMonthlySavingsPicoUsd,
+    ),
+    provisionalAdditionalAnnualSavingsUsdExact: picoUsdToDecimalString(
+      result.provisionalAdditionalAnnualSavingsPicoUsd,
+    ),
+    provisionalAdditionalMonthlySavingsUsd:
+      result.provisionalAdditionalMonthlySavingsUsd,
+    provisionalAdditionalAnnualSavingsUsd:
+      result.provisionalAdditionalAnnualSavingsUsd,
     fewerAlternativesReason: result.fewerAlternativesReason,
     rejectedCandidateSummary: result.rejectedCandidateSummary,
     evaluationDisclaimer: result.evaluationDisclaimer,
@@ -503,6 +577,20 @@ export function serializePortfolioRecommendations(
     totalMonthlySavingsUsd: result.totalMonthlySavingsUsd,
     totalAnnualSavingsUsd: result.totalAnnualSavingsUsd,
     totalSavingsPercentage: result.totalSavingsPercentage,
+    totalProvisionalAdditionalMonthlySavingsPicoUsd:
+      result.totalProvisionalAdditionalMonthlySavingsPicoUsd.toString(),
+    totalProvisionalAdditionalAnnualSavingsPicoUsd:
+      result.totalProvisionalAdditionalAnnualSavingsPicoUsd.toString(),
+    totalProvisionalAdditionalMonthlySavingsUsdExact: picoUsdToDecimalString(
+      result.totalProvisionalAdditionalMonthlySavingsPicoUsd,
+    ),
+    totalProvisionalAdditionalAnnualSavingsUsdExact: picoUsdToDecimalString(
+      result.totalProvisionalAdditionalAnnualSavingsPicoUsd,
+    ),
+    totalProvisionalAdditionalMonthlySavingsUsd:
+      result.totalProvisionalAdditionalMonthlySavingsUsd,
+    totalProvisionalAdditionalAnnualSavingsUsd:
+      result.totalProvisionalAdditionalAnnualSavingsUsd,
     evaluationDisclaimer: result.evaluationDisclaimer,
   };
 }
