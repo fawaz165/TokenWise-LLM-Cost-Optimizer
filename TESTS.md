@@ -1,7 +1,7 @@
 # TokenWise — Test Suite Documentation (`TESTS.md`)
 
 **Test Runner:** Vitest `5.1.2` (`vitest.config.mts`)  
-**Current Total (Day 2 Milestone 3):** **7 test files, 55 passing unit tests**
+**Current Total (Day 2 Milestone 3 + Audit Fix):** **7 test files, 57 passing unit tests**
 
 ---
 
@@ -81,7 +81,7 @@ npm run test:watch
   12. Verifies safeguard retaining the current model when only provisional alternatives are cheaper (`gemini-4-hydrogen` on `chat` `good_enough`), exposing `$480/mo` separate provisional savings and zero primary savings.
   13. Parses `MODEL_TIERS.md` markdown tables programmatically to enforce `100%` parity with `MODEL_TASK_PLACEMENTS` in `src/data/model-tiers.ts`.
 
-### 7. [tests/optimization-engine.test.ts](file:///d:/TokenWise-LLM%20Cost%20Optimizer/tests/optimization-engine.test.ts) — `10` tests (Day 2 Milestone 3)
+### 7. [tests/optimization-engine.test.ts](file:///d:/TokenWise-LLM%20Cost%20Optimizer/tests/optimization-engine.test.ts) — `12` tests (Day 2 Milestone 3 + Audit Fix)
 - **Purpose:** Hand-calculated and invariant verification for all five optimization strategies and the non-double-counting pipeline (`src/lib/engine/optimization.ts` and `src/lib/engine/strategies/*`):
   1. Verified model downgrade calculations respecting task quality tiers.
   2. Non-greedy plan selection proving `retain_current` + prompt caching (`$244.40/mo` on `claude-sonnet-5-5`) beats uncached downgrade (`$375/mo` on `gemini-4-hydrogen` where `1,800 < 4,096` prefix floor).
@@ -93,6 +93,8 @@ npm run test:watch
   8. Compatible stacking (Anthropic `claude-opus-5-5`) vs strict non-stacking and overlapping cache/batch segments (Groq `openai/gpt-oss-120b` `100%` batch vs `60%` batch + `50%` prefix).
   9. Separate illustrative `20%` Meterline committed-capacity scenario, no-savings workload, and zero-cost baseline safety.
   10. Multi-workload portfolio aggregation, `10^13`-token `BigInt` precision, universal non-negative/telescoping/segment-reconciliation invariants, and JSON-safe DTO roundtrip serialization.
+  11. Verifies equal- or higher-list-price verified candidates (`claude-haiku-5-5` vs `gpt-6-luna` on `800`-token prefix; `gemini-4-hydrogen` Batch vs `deepseek-v4-pro`) are included in post-discount optimization search with non-negative telescoping attribution.
+  12. Validates `OptimizationOptions` bounds (`cacheHitRatePercent`, `deepseekOffPeakSharePercent`, `cacheStorageHoursPerMonth`), explicit unverified cache-floor assumption disclosures, and recursive zero-`BigInt` JSON safety across serialized portfolio DTOs.
 
 ---
 

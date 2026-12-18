@@ -142,30 +142,36 @@ describe("Deterministic Optimization Engine & Strategies (Day 2 Milestone 3)", (
     // 4,095 fails; 4,096 at 100% prefix & 10,000 req/mo = 40.96M tokens:
     // Baseline: 40.96 * $4 + 0 = $163.84/mo
     // 80% hit ($0.20) + 20% implicit miss ($4.00, NOT $5.00): 40.96 * (0.8*0.2 + 0.2*4) = 40.96 * 0.96 = $39.3216/mo
-    const belowGemini = optimizeWorkload({
-      id: "gem-floor-low",
-      providerId: "google",
-      modelId: "gemini-4-carbon",
-      requestsPerMonth: 10_000,
-      avgInputTokens: 4_095,
-      avgOutputTokens: 0,
-      taskType: "summarisation",
-      qualityRequirement: "must_stay_frontier",
-      repeatedPrefixPercent: 100,
-      batchEligiblePercent: 0,
-    });
-    const exactGemini = optimizeWorkload({
-      id: "gem-floor-ok",
-      providerId: "google",
-      modelId: "gemini-4-carbon",
-      requestsPerMonth: 10_000,
-      avgInputTokens: 4_096,
-      avgOutputTokens: 0,
-      taskType: "summarisation",
-      qualityRequirement: "must_stay_frontier",
-      repeatedPrefixPercent: 100,
-      batchEligiblePercent: 0,
-    });
+    const belowGemini = optimizeWorkload(
+      {
+        id: "gem-floor-low",
+        providerId: "google",
+        modelId: "gemini-4-carbon",
+        requestsPerMonth: 10_000,
+        avgInputTokens: 4_095,
+        avgOutputTokens: 0,
+        taskType: "summarisation",
+        qualityRequirement: "must_stay_frontier",
+        repeatedPrefixPercent: 100,
+        batchEligiblePercent: 0,
+      },
+      { allowModelDowngrade: false, allowMultiTierRouting: false },
+    );
+    const exactGemini = optimizeWorkload(
+      {
+        id: "gem-floor-ok",
+        providerId: "google",
+        modelId: "gemini-4-carbon",
+        requestsPerMonth: 10_000,
+        avgInputTokens: 4_096,
+        avgOutputTokens: 0,
+        taskType: "summarisation",
+        qualityRequirement: "must_stay_frontier",
+        repeatedPrefixPercent: 100,
+        batchEligiblePercent: 0,
+      },
+      { allowModelDowngrade: false, allowMultiTierRouting: false },
+    );
     expect(belowGemini.ok && exactGemini.ok).toBe(true);
     if (!belowGemini.ok || !exactGemini.ok) return;
     expect(belowGemini.data.strategyBreakdown.promptCachingPicoUsd).toBe(0n);
@@ -715,5 +721,133 @@ describe("Deterministic Optimization Engine & Strategies (Day 2 Milestone 3)", (
       huge.data.strategyBreakdown.batchProcessingPicoUsd +
         huge.data.strategyBreakdown.promptCachingPicoUsd,
     ).toBe(huge.data.monthlySavingsPicoUsd);
+  });
+
+  it("evaluates verified candidates whose uncached cost is >= baseline when caching or batching makes them cheaper", () => {
+    // 1. Equal uncached cost ($3.50), but 800-token prefix activates Haiku (512 floor) while Luna (1,024 floor) cannot cache:
+    const haikuUnlock = optimizeWorkload({
+      id: "luna-to-haiku-cache-unlock",
+      providerId: "openai",
+      modelId: "gpt-6-luna",
+      requestsPerMonth: 10_000,
+      avgInputTokens: 1_000,
+      avgOutputTokens: 500,
+      taskType: "chat",
+      qualityRequirement: "cheapest_that_works",
+      repeatedPrefixPercent: 80,
+      batchEligiblePercent: 0,
+    });
+    expect(haikuUnlock.ok).toBe(true);
+    if (!haikuUnlock.ok) return;
+    expect(haikuUnlock.data.allocationPlan).toBe("model_downgrade");
+    expect(haikuUnlock.data.primaryTargetModelId).toBe("claude-haiku-5-5");
+    expect(haikuUnlock.data.optimizedMonthlyCostPicoUsd).toBe(usdToPico(2.964));
+    expect(haikuUnlock.data.strategyBreakdown.modelDowngradePicoUsd).toBe(0n);
+    expect(haikuUnlock.data.strategyBreakdown.promptCachingPicoUsd).toBe(
+      usdToPico(0.536),
+    );
+
+    // 2. Higher uncached list cost (Gemini 4 Hydrogen $157.50 vs DeepSeek V4 Pro $135.96),
+    // yet 100% Batch API ($78.75) beats DeepSeek off-peak ($101.97) cleanly with non-negative attribution:
+    const batchUnlock = optimizeWorkload({
+      id: "deepseek-to-hydrogen-batch-unlock",
+      providerId: "deepseek",
+      modelId: "deepseek-v4-pro",
+      requestsPerMonth: 10_000,
+      avgInputTokens: 10_000,
+      avgOutputTokens: 100,
+      taskType: "summarisation",
+      qualityRequirement: "good_enough",
+      repeatedPrefixPercent: 0,
+      batchEligiblePercent: 100,
+    });
+    expect(batchUnlock.ok).toBe(true);
+    if (!batchUnlock.ok) return;
+    expect(batchUnlock.data.allocationPlan).toBe("model_downgrade");
+    expect(batchUnlock.data.primaryTargetModelId).toBe("gemini-4-hydrogen");
+    expect(batchUnlock.data.baselineMonthlyCostPicoUsd).toBe(
+      usdToPico(135.96),
+    );
+    expect(batchUnlock.data.optimizedMonthlyCostPicoUsd).toBe(usdToPico(78.75));
+    expect(batchUnlock.data.strategyBreakdown.modelDowngradePicoUsd).toBe(0n);
+    expect(batchUnlock.data.strategyBreakdown.batchProcessingPicoUsd).toBe(
+      usdToPico(57.21),
+    );
+    expect(batchUnlock.data.strategyBreakdown.batchProcessingPicoUsd).toBe(
+      batchUnlock.data.monthlySavingsPicoUsd,
+    );
+  });
+
+  it("validates optimization option bounds, labels unverified cache floors as assumptions, and contains zero BigInts after serialization", () => {
+    const validBase: Workload = {
+      id: "audit-options",
+      providerId: "deepseek",
+      modelId: "deepseek-v4-pro",
+      requestsPerMonth: 10_000,
+      avgInputTokens: 2_000,
+      avgOutputTokens: 500,
+      taskType: "summarisation",
+      qualityRequirement: "good_enough",
+      repeatedPrefixPercent: 50,
+      batchEligiblePercent: 80,
+    };
+
+    // Invalid option percentages & storage hours rejected
+    expect(optimizeWorkload(validBase, { cacheHitRatePercent: -1 }).ok).toBe(
+      false,
+    );
+    expect(optimizeWorkload(validBase, { cacheHitRatePercent: 101 }).ok).toBe(
+      false,
+    );
+    expect(
+      optimizeWorkload(validBase, { deepseekOffPeakSharePercent: 150 }).ok,
+    ).toBe(false);
+    expect(
+      optimizeWorkload(validBase, { cacheStorageHoursPerMonth: 800 }).ok,
+    ).toBe(false);
+    expect(
+      optimizeWorkload(validBase, { cacheStorageHoursPerMonth: 12.5 }).ok,
+    ).toBe(false);
+
+    // Configurable off-peak share & unverified floor assumption disclosure
+    const customDs = optimizeWorkload(validBase, {
+      deepseekOffPeakSharePercent: 100,
+      cacheHitRatePercent: 90,
+      allowModelDowngrade: false,
+      allowMultiTierRouting: false,
+    });
+    expect(customDs.ok).toBe(true);
+    if (!customDs.ok) return;
+    expect(
+      customDs.data.assumptions.some((a) =>
+        a.includes("conservative assumption"),
+      ),
+    ).toBe(true);
+    expect(
+      customDs.data.assumptions.some((a) =>
+        a.includes("100% of batchable traffic"),
+      ),
+    ).toBe(true);
+
+    // Recursive zero-BigInt check on serialized portfolio output
+    const portfolioRes = optimizePortfolio([validBase]);
+    expect(portfolioRes.ok).toBe(true);
+    if (!portfolioRes.ok) return;
+    const dto = serializePortfolioOptimization(portfolioRes.data);
+
+    const assertNoBigInt = (node: unknown, keyPath = "root") => {
+      expect(typeof node, `Found BigInt at ${keyPath}`).not.toBe("bigint");
+      if (Array.isArray(node)) {
+        node.forEach((item, idx) =>
+          assertNoBigInt(item, `${keyPath}[${idx}]`),
+        );
+      } else if (node !== null && typeof node === "object") {
+        for (const [k, v] of Object.entries(node)) {
+          assertNoBigInt(v, `${keyPath}.${k}`);
+        }
+      }
+    };
+    assertNoBigInt(dto);
+    expect(() => JSON.stringify(dto)).not.toThrow();
   });
 });

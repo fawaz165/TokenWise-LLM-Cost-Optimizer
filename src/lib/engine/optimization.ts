@@ -647,10 +647,10 @@ export function optimizeWorkload(
       uncachedTotalPicoUsd: seg.segment.uncachedCostPicoUsd,
       finalTotalPicoUsd: seg.segment.finalOptimizedCostPicoUsd,
       planPriority: 2,
-      downgradeReason: candidate.alternative.reason,
-      downgradeTradeOffs: candidate.alternative.qualityTradeOffs,
-      downgradeLimitations: candidate.alternative.limitations,
-      downgradeMigration: candidate.alternative.migrationConsiderations,
+      downgradeReason: candidate.placementReason,
+      downgradeTradeOffs: candidate.tradeOffs,
+      downgradeLimitations: candidate.limitations,
+      downgradeMigration: candidate.migrationConsiderations,
     });
   }
 
@@ -770,23 +770,44 @@ export function optimizeWorkload(
   }
 
   // Exact incremental strategy attribution (guaranteed non-negative & exact sum === totalSavings)
-  const modelDowngradePicoUsd =
-    winningPlan.kind === "model_downgrade"
-      ? baseline.monthlyTotalCostPicoUsd - winningPlan.uncachedTotalPicoUsd
-      : 0n;
-  const multiTierRoutingPicoUsd =
-    winningPlan.kind === "multi_tier_routing"
-      ? baseline.monthlyTotalCostPicoUsd - winningPlan.uncachedTotalPicoUsd
-      : 0n;
-
+  let modelDowngradePicoUsd = 0n;
+  let multiTierRoutingPicoUsd = 0n;
   let promptCachingPicoUsd = 0n;
   let batchProcessingPicoUsd = 0n;
   let deepseekOffPeakPicoUsd = 0n;
 
-  for (const seg of winningPlan.segments) {
-    promptCachingPicoUsd += seg.cachingSavingsPicoUsd;
-    batchProcessingPicoUsd += seg.batchSavingsPicoUsd;
-    deepseekOffPeakPicoUsd += seg.deepseekOffPeakSavingsPicoUsd;
+  const rawDowngradeDelta =
+    baseline.monthlyTotalCostPicoUsd - winningPlan.uncachedTotalPicoUsd;
+
+  if (winningPlan.kind === "model_downgrade" && rawDowngradeDelta < 0n) {
+    // Switched to an equal/higher list-rate model solely to unlock Batch/Caching discounts.
+    modelDowngradePicoUsd = 0n;
+    const seg = winningPlan.segments[0]!.segment;
+    if (seg.costAfterBatchOrOffPeakPicoUsd < baseline.monthlyTotalCostPicoUsd) {
+      const asyncNet =
+        baseline.monthlyTotalCostPicoUsd - seg.costAfterBatchOrOffPeakPicoUsd;
+      if (seg.batchApplied) {
+        batchProcessingPicoUsd = asyncNet;
+      } else if (seg.deepseekOffPeakApplied) {
+        deepseekOffPeakPicoUsd = asyncNet;
+      }
+      promptCachingPicoUsd =
+        seg.costAfterBatchOrOffPeakPicoUsd - winningPlan.finalTotalPicoUsd;
+    } else {
+      promptCachingPicoUsd =
+        baseline.monthlyTotalCostPicoUsd - winningPlan.finalTotalPicoUsd;
+    }
+  } else {
+    modelDowngradePicoUsd =
+      winningPlan.kind === "model_downgrade" ? rawDowngradeDelta : 0n;
+    multiTierRoutingPicoUsd =
+      winningPlan.kind === "multi_tier_routing" ? rawDowngradeDelta : 0n;
+
+    for (const seg of winningPlan.segments) {
+      promptCachingPicoUsd += seg.cachingSavingsPicoUsd;
+      batchProcessingPicoUsd += seg.batchSavingsPicoUsd;
+      deepseekOffPeakPicoUsd += seg.deepseekOffPeakSavingsPicoUsd;
+    }
   }
 
   const strategyBreakdown: StrategySavingsBreakdown = {
@@ -843,13 +864,15 @@ export function optimizeWorkload(
     );
   } else {
     const retentionExplained =
-      winningPlan.kind === "retain_current" &&
-      downgradeEval.eligibleCandidates.length > 0
-        ? `Retained ${currentModel.displayName} because post-caching/batch optimization produces a lower total cost than switching to an eligible downgrade candidate.`
-        : winningPlan.kind === "multi_tier_routing"
-          ? "Superseded by multi-tier routing allocation plan (downgrade and routing do not stack)."
-          : (downgradeEval.rejectedReasons[0] ??
-            "No verified cheaper downgrade selected.");
+      winningPlan.kind === "model_downgrade"
+        ? `Switched to ${winningPlan.targetModel.displayName} (equal or higher list rate) solely to unlock net Batch/Caching savings ($0.00 attributed to list-price downgrade).`
+        : winningPlan.kind === "retain_current" &&
+            downgradeEval.eligibleCandidates.length > 0
+          ? `Retained ${currentModel.displayName} because post-caching/batch optimization produces a lower total cost than switching to an eligible downgrade candidate.`
+          : winningPlan.kind === "multi_tier_routing"
+            ? "Superseded by multi-tier routing allocation plan (downgrade and routing do not stack)."
+            : (downgradeEval.rejectedReasons[0] ??
+              "No verified cheaper downgrade selected.");
     rejectedStrategies.push({
       strategyId: "model_downgrade",
       label: PLAN_STRATEGY_LABELS.model_downgrade,
