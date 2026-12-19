@@ -1,7 +1,7 @@
 # TokenWise — Test Suite Documentation (`TESTS.md`)
 
 **Test Runner:** Vitest `5.1.2` (`vitest.config.mts`)  
-**Current Total (Day 2 Milestone 5 — Closeout `2026-12-19`):** **8 test files, 64 passing unit/integration tests**
+**Current Total (Day 3 Milestone 1 — `2026-12-19`):** **9 test files, 73 passing unit/integration tests**
 
 ---
 
@@ -112,11 +112,22 @@ npm run test:watch
 
 - **Isolated Headless Chrome (`playwright-core` against local `next start`):** Verified `/` and `/calculator` across desktop (`1280x800`) and mobile (`375x812`) with `0` console errors, `0` React hydration warnings, `0` page errors, `0 px` horizontal overflow, `-17 px` KPI card right-edge clearance (zero card overflow), working Hero CTA navigation, demo load -> review -> calculate -> `80%` to `95%` cache-hit recalculation (`$31,140.30` -> `$31,806.98`), `150%` invalid-assumption pause + reset, `localStorage` reload persistence (`2` workloads), and immediate stale-result clearing + warning notice after editing `requestsPerMonth`.
 
+### 9. [tests/intake-gemini.test.ts](file:///d:/TokenWise-LLM%20Cost%20Optimizer/tests/intake-gemini.test.ts) — `9` tests (Day 3 Milestone 1 — Mocked)
+- **Purpose:** Verifies server-only Gemini integration boundaries, strict draft validation, safe error mapping, usage metadata accounting, and disabled public endpoint safety without live API calls:
+  1. Server env configuration validation, defaults, missing key (`MISSING_CONFIG`), and invalid bounds without leaking secrets.
+  2. Valid single-workload structured extraction and normalized `usageMetadata`.
+  3. Multi-workload extraction preserving `null` missing fields, `ambiguousFields`, and `unsupportedModelMention`.
+  4. Rejects empty (`400`) and oversized (`413`) input before invoking the LLM client.
+  5. Rejects malformed JSON and schema-violating payloads (including unexpected extra keys like `estimatedSavingsPercent`).
+  6. Maps timeout/cancellation (`TIMEOUT`, `504`) and raw provider errors (`PROVIDER_ERROR`, `503`) safely without leaking secret strings.
+  7. Confirms `thoughtsTokenCount` is included in `billableOutputTokenCount` without double-counting inside `totalTokenCount`.
+  8. Confirms `buildGeminiIntakeJsonSchema()` strips `$schema` header cleanly.
+  9. Confirms `POST /api/intake` returns HTTP `503` `SERVICE_DISABLED` without invoking Gemini.
+
 ---
 
-## Planned Tests (Days 3–5 — Not Implemented Yet)
-- **Day 3 — Natural-Language LLM Extraction Validation Tests (minimum `2` tests required):**
-  - Valid structured JSON extraction mapping into `WorkloadListSchema` + `inferredMetadata`.
-  - Malformed / adversarial LLM output rejection and safe fallback handling.
+## Planned Tests (Day 3 Milestones 2–5 & Days 4–5 — Not Implemented Yet)
+
+- **Day 3 (Milestones 2–4):** Prompt-injection resistance, normalization rules, natural-language intake UI + manual fallback, durable per-IP rate limits, and atomic `$5/day` budget reservation/settlement tests.
 - **Days 4–5 — Report API & Rate-Limit Tests:**
   - Report persistence, unique public slug lookup, and rate-limit/budget guard enforcement.

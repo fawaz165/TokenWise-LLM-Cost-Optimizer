@@ -27,7 +27,10 @@ Day 1 establishes a cleanly layered Next.js App Router application with zero ext
 ---
 
 ## 2. Planned Final Architecture (Days 3–6)
-- **Day 3 — Natural-Language Workload Intake (`src/app/api/intake/route.ts` + Gemini API):**
+- **Day 3 Milestone 1 — Server-Only Gemini Extraction Foundation (Implemented, Public Endpoint Gated):**
+  - `src/lib/ai/` (`config.ts`, `errors.ts`, `intake-schema.ts`, `intake-prompt.ts`, `gemini-client.ts`, `intake-service.ts`) + `src/types/intake.ts`: Official `@google/genai@3.12.0` wrapper using `gemini-3.5-flash-lite`, `ThinkingLevel.MINIMAL`, `responseJsonSchema`, `retryOptions.attempts = 1`, `AbortController` bounded timeout, strict `.strict()` Zod draft validation, and usage normalization without double-counting `thoughtsTokenCount`.
+  - `src/app/api/intake/route.ts`: Intentionally returns HTTP `503` (`SERVICE_DISABLED`) without invoking Gemini until Milestone 4 durable per-IP rate limiting and atomic `$5/day` budget reservation (using free `countTokens` + `maxOutputTokens` cap) are complete.
+- **Day 3 (Milestones 2–4) — Prompt Hardening, AI Intake UI & Security Controls (Planned):**
   - Server-side Route Handler calling Gemini (`GEMINI_API_KEY`) to extract structured workload fields + `inferredMetadata` (confidence and assumptions) validated strictly against `WorkloadListSchema` before populating the calculator. **The LLM never performs financial math.**
 - **Day 4 — Results Visualization, Report Persistence & Sharing:**
   - Interactive Recharts breakdown visualizations, Supabase PostgreSQL report storage (`reports` table with unique public slug), dynamic Open Graph images (`next/og` `ImageResponse`), and Resend transactional email delivery.

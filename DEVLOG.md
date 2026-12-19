@@ -262,3 +262,15 @@ Re-verified all `21` models across all `6` providers against official provider d
   - Post-fix `/` (`lh-home-v2.json`): Perf `83`, A11y `100`, BP `100`, SEO `100` (`FCP 0.9 s`, `LCP 2.7 s`, `TBT 530 ms`, `CLS 0`).
   - Post-fix `/calculator` (`lh-calc-v2.json`): Perf `84`, A11y `100`, BP `100`, SEO `100` (`FCP 0.8 s`, `LCP 2.5 s`, `TBT 520 ms`, `CLS 0.019`).
   - Deferred Performance `85+` tuning to Day 5 deployed Vercel mobile verification (since local Windows CPU TBT accounted for the 1–2 point gap).
+
+### Day 3 Milestone 1 — Gemini Structured Extraction Foundation (`2026-12-19`)
+- Installed official `@google/genai@3.12.0` (`0 vulnerabilities`).
+- Verified SDK declarations directly in `node_modules/@google/genai/dist/genai.d.ts`:
+  - `HttpRetryOptions.attempts` defaults to **`5`** — explicitly set `retryOptions: { attempts: 1 }` to disable automatic retries.
+  - `ThinkingLevel` enum (`ThinkingLevel.MINIMAL`) + `includeThoughts: false` for `gemini-3.5-flash-lite`.
+  - `responseJsonSchema` accepts Zod v4 `z.toJSONSchema()` (stripped `$schema`).
+  - `usageMetadata.totalTokenCount` already covers `promptTokenCount + candidatesTokenCount + thoughtsTokenCount`.
+- Researched official `countTokens` API (free, counts system instructions + user text + `responseJsonSchema`) so Milestone 4 can atomically reserve exact input tokens + hard `maxOutputTokens` cap (`4,096`) instead of relying on an unverified `8,000`-token static guess.
+- Updated `.env.example` with server-only intake vars (`GEMINI_API_KEY`, `GEMINI_MODEL`, `INTAKE_TIMEOUT_MS`, `INTAKE_MAX_INPUT_CHARS`, `INTAKE_MAX_OUTPUT_TOKENS`, `INTAKE_RATE_LIMIT_*`, `INTAKE_DAILY_BUDGET_USD`).
+- Created `src/types/intake.ts`, `src/lib/ai/{errors,config,intake-schema,intake-prompt,gemini-client,intake-service}.ts`, and disabled `src/app/api/intake/route.ts` (returns controlled HTTP `503` `SERVICE_DISABLED` without invoking Gemini until Milestone 4 security controls ship).
+- Added `9` mocked unit tests in `tests/intake-gemini.test.ts` (**`73` total tests across `9` files**). No live Gemini API calls were made during automated tests.

@@ -13,6 +13,7 @@
     "test:watch": "vitest"
   },
   "dependencies": {
+    "@google/genai": "^3.12.0",
     "@hookform/resolvers": "^7.0.22",
     "lucide-react": "^1.94.0",
     "next": "^16.5.3",

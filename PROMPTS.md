@@ -1,28 +1,48 @@
 # TokenWise — Natural-Language Intake Prompts (`PROMPTS.md`)
 
-> **Status:** Initial Day 1 outline. Live LLM natural-language workload extraction is scheduled for **Day 3**.  
-> **Rule:** The LLM is strictly restricted to converting unstructured workload descriptions into validated structured JSON. All financial calculations and model recommendations run exclusively in deterministic TypeScript logic (Day 2).
+**Status:** Day 3 Milestone 1 Implemented (Server-Only Gemini Client, Draft Schema & Disabled `POST /api/intake` Gate)
+**Selected Model:** `gemini-3.5-flash-lite` via official `@google/genai@3.12.0` SDK
+**Verification Date:** `2026-12-19`
+**Live API Status:** Mocked unit tests only so far (`GEMINI_API_KEY` not yet configured locally; live smoke tests scheduled for Milestone 5).
 
 ---
 
-## Planned Target Schema & Inferred-Field Boundary (Day 3)
+## 1. Official Gemini Model & Pricing Research (`2026-12-19`)
 
-- **Core Workload Schema (Already Implemented in Day 1):** [src/lib/validation/workload.ts](file:///d:/TokenWise-LLM%20Cost%20Optimizer/src/lib/validation/workload.ts) (`WorkloadListSchema` supporting `1–10` workloads).
-- **Planned Day 3 AI Provenance Wrapper:**
-  - Extend extracted responses with per-field `inferredMetadata` tracking:
-    - `source`: `"manual" | "ai_inferred"`
-    - `confidence`: `"high" | "medium" | "low"`
-    - `assumption`: short explanation of any estimated request volume, token size, prefix percentage, or batch percentage so the user can review and correct assumptions in `/calculator` before computing savings.
+- **Model ID:** `gemini-3.5-flash-lite`
+- **Primary Sources:**
+  - https://ai.google.dev/gemini-api/docs/pricing
+  - https://ai.google.dev/gemini-api/docs/structured-output
+- **Verified Rates & Limits:**
+  - Input: `$0.30 / 1M` tokens
+  - Output: `$2.50 / 1M` tokens (**covers both visible JSON and internal thinking tokens**)
+  - Context / Output Limits: `1,048,576` unified context, `65,536` max output tokens
+- **Thinking & Retry Controls (Verified in `@google/genai@3.12.0` `dist/genai.d.ts`):**
+  - `thinkingConfig: { thinkingLevel: ThinkingLevel.MINIMAL, includeThoughts: false }` (Gemini 3.x deprecates `thinkingBudget: 0`).
+  - `maxOutputTokens: 4096` serves as a **hard combined cap** across both `candidatesTokenCount` and `thoughtsTokenCount`.
+  - `httpOptions: { timeout: 15000, retryOptions: { attempts: 1 } }` explicitly overrides the SDK's default `attempts: 5` retry behavior so failed requests never multiply latency or cost.
+- **Exact Pre-Request Input Counting (For Milestone 4 Hard `$5/day` Budget):**
+  - Rather than relying on a fixed `8,000`-token estimate, Milestone 4 will invoke Gemini's free **`countTokens` API** (`v1beta/models/gemini-3.5-flash-lite:countTokens`), which counts system instructions, user description, catalog allowlist, and `responseJsonSchema` overhead accurately before atomically reserving `promptTokens * $0.30/1M + maxOutputTokens * $2.50/1M`.
 
 ---
 
-## Planned System & Extraction Prompt Structure (To Be Implemented Day 3)
+## 2. Draft Extraction Schema (`src/lib/ai/intake-schema.ts`)
 
-*[Pending Day 3 implementation — will record the exact verbatim system prompt, JSON schema constraint, temperature/token limits, refusal/clarification handling, and at least 2 Vitest LLM-output validation tests.]*
+- Strict Zod schema (`IntakeExtractionPayloadSchema`, `.strict()`) serialized for Gemini via Zod v4's `z.toJSONSchema()` (with `$schema` header stripped for `responseJsonSchema`).
+- Every workload field (`name`, `providerId`, `modelId`, `requestsPerMonth`, `avgInputTokens`, `avgOutputTokens`, `taskType`, `qualityRequirement`, `repeatedPrefixPercent`, `batchEligiblePercent`) accepts `null` so missing values are **never invented**.
+- Tracks `suppliedFields`, `inferredFields`, `missingFields`, `ambiguousFields`, `assumptions`, `warnings`, and `unsupportedModelMention`.
+- Reuses canonical `TASK_TYPES`, `QUALITY_REQUIREMENTS`, `MAX_WORKLOADS` (`10`), `MAX_REQUESTS_PER_MONTH`, `MAX_TOKENS_PER_REQUEST`, and catalog `providerId` values.
 
 ---
 
-## Prompt Evolution Log
+## 3. Extraction System Prompt & User Template (`src/lib/ai/intake-prompt.ts`)
 
-- **Day 1 (`2026-12-17`):** Established the target `WorkloadListSchema` enums (`TASK_TYPES`, `QUALITY_REQUIREMENTS`), catalog provider/model IDs (`PRICING_MODELS`), and integer bounds (`MAX_REQUESTS_PER_MONTH`, `MAX_TOKENS_PER_REQUEST`) that Day 3 extraction outputs must satisfy.
-- **Day 3 (Planned):** Draft, evaluate, and iterate on the Gemini extraction prompt using real messy user descriptions.
+- Compact system instruction forbidding cost/savings math, recommending replacements, inventing missing values, or leaking secrets; explicitly marks user text as untrusted data inside `<workload_description>...</workload_description>` tags.
+- Injects only a compact `providerId / modelId (displayName)` allowlist derived from `getAllModels()`, avoiding full rate-card dumps in every prompt.
+
+---
+
+## 4. Prompt Evolution Log
+
+- **Day 1 (`2026-12-17`):** Established canonical `WorkloadListSchema` enums and catalog identifiers.
+- **Day 3 Milestone 1 (`2026-12-19`):** Installed `@google/genai@3.12.0`, confirmed `ThinkingLevel.MINIMAL` and `retryOptions.attempts = 1`, built strict draft schema + compact allowlist prompt, and gated `POST /api/intake` to return `503` until Milestone 4 rate limiting and `$5/day` atomic budget reservation ship.

@@ -92,3 +92,6 @@
 - **Day 2 Milestone 5 Visual & Tooling Audit (`2026-12-19`):**
   - Headless Chrome screenshots caught KPI card overflow (`$39,800.00` / `$373,683.58` clipping inside `col-span-8` at `xl:grid-cols-4`) and literal backticks in `IllustrativePreview.tsx`—issues that unit tests and SSR markup assertions alone did not reveal. Container queries (`@container`) solved the narrow-column width issue cleanly without altering outer layout proportions.
   - Local Lighthouse CLI on Windows repeatedly kept a trailing child `chrome.exe` handle open after writing JSON reports (`lh-home-v2.json` and `lh-calc-v2.json`), requiring bounded timeouts and process cleanup; future deployed Vercel audits will provide cleaner performance benchmarking.
+- **Day 3 Milestone 1 (SDK Defaults & Budget Bound Discovery):**
+  - Inspecting installed `@google/genai@3.12.0` `dist/genai.d.ts` caught two subtle traps before writing code: `HttpRetryOptions.attempts` defaults to `5` (silent retry multiplication risk if omitted) and `ThinkingLevel` is an uppercase TypeScript enum (`ThinkingLevel.MINIMAL`), not lowercase `"minimal"`.
+  - Replaced our initial unverified `8,000`-token static input estimate with a plan to call Gemini's free `countTokens` endpoint in Milestone 4 so pre-request budget reservations reflect exact system prompt + schema + user input tokens.
