@@ -17,7 +17,6 @@ import {
 } from "@/lib/storage/workload-storage";
 import {
   createDefaultWorkload,
-  createUniqueWorkloadId,
   EXAMPLE_WORKLOADS,
 } from "@/lib/utils/workloads";
 import {
@@ -26,6 +25,7 @@ import {
   type CalculatorAssumptions,
 } from "@/lib/engine/calculator-runner";
 import type { IntakeFetchFn } from "@/lib/ai/intake-client";
+import { mergeExtractedWorkloads } from "@/lib/ai/intake-workflow";
 import {
   CalculatorFormSchema,
   MAX_WORKLOADS,
@@ -268,40 +268,27 @@ export function WorkloadCalculator({
     mode: "append" | "replace",
   ) {
     const existing = watchedWorkloads ?? [];
-    let combined: Workload[];
-
-    if (mode === "append") {
-      const takenIds = existing.map((w) => w.id);
-      const uniqueIncoming = incoming.map((w) => {
-        const nextId = takenIds.includes(w.id)
-          ? createUniqueWorkloadId(takenIds)
-          : w.id;
-        takenIds.push(nextId);
-        return { ...w, id: nextId };
-      });
-      combined = [...existing, ...uniqueIncoming].slice(0, MAX_WORKLOADS);
-    } else {
-      const takenIds: string[] = [];
-      combined = incoming.slice(0, MAX_WORKLOADS).map((w) => {
-        const nextId = takenIds.includes(w.id)
-          ? createUniqueWorkloadId(takenIds)
-          : w.id;
-        takenIds.push(nextId);
-        return { ...w, id: nextId };
-      });
+    const merged = mergeExtractedWorkloads({
+      existing,
+      incoming,
+      mode,
+      hasExistingResults: analysisResult !== null,
+    });
+    if (!merged.ok) {
+      return;
     }
 
-    reset({ workloads: combined });
+    reset({ workloads: [...merged.workloads] });
     setEdited(true);
     setEngineIssues([]);
-    if (analysisResult !== null) {
+    if (merged.shouldInvalidateResults) {
       setAnalysisResult(null);
-      setStaleNotice(true);
+      setStaleNotice(merged.showStaleNotice);
     } else {
       setStaleNotice(false);
     }
     setExtractedPayload(null);
-    setReviewedWorkloads(combined as WorkloadList);
+    setReviewedWorkloads([...merged.workloads] as WorkloadList);
     setInputMode("manual");
   }
 

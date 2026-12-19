@@ -15,6 +15,7 @@ import {
   requestWorkloadExtraction,
   type IntakeFetchFn,
 } from "@/lib/ai/intake-client";
+import { createIntakeRequestTracker } from "@/lib/ai/intake-workflow";
 import type { IntakeExtractionPayload } from "@/types/intake";
 import { IntakeErrorNotice } from "./IntakeErrorNotice";
 
@@ -38,13 +39,16 @@ export function NaturalLanguageIntake({
   const [validationError, setValidationError] = useState<string | null>(null);
   const [statusMessage, setStatusMessage] = useState<string>("");
 
-  const abortRef = useRef<AbortController | null>(null);
-  const requestIdRef = useRef(0);
+  const trackerRef = useRef<ReturnType<typeof createIntakeRequestTracker> | null>(null);
+  if (trackerRef.current === null) {
+    trackerRef.current = createIntakeRequestTracker();
+  }
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
   useEffect(() => {
+    const tracker = trackerRef.current;
     return () => {
-      abortRef.current?.abort();
+      tracker?.cancel();
     };
   }, []);
 
@@ -60,9 +64,7 @@ export function NaturalLanguageIntake({
   }
 
   function handleCancel() {
-    abortRef.current?.abort();
-    abortRef.current = null;
-    requestIdRef.current += 1;
+    trackerRef.current?.cancel();
     setLoading(false);
     setStatusMessage("Extraction cancelled.");
   }
@@ -97,23 +99,21 @@ export function NaturalLanguageIntake({
     setLoading(true);
     setStatusMessage("Extracting workload draft details…");
 
-    abortRef.current?.abort();
-    const controller = new AbortController();
-    abortRef.current = controller;
-    const currentRequestId = ++requestIdRef.current;
+    const tracker = trackerRef.current!;
+    const { id: currentRequestId, signal } = tracker.begin();
 
     const result = await requestWorkloadExtraction({
       description,
-      signal: controller.signal,
+      signal,
       fetchImpl: intakeFetcher,
     });
 
     // Guard against stale responses or cancelled requests.
-    if (currentRequestId !== requestIdRef.current) {
+    if (!tracker.isCurrent(currentRequestId)) {
       return;
     }
 
-    abortRef.current = null;
+    tracker.finish(currentRequestId);
     setLoading(false);
 
     if (!result.ok) {

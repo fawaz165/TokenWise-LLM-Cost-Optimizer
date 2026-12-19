@@ -15,8 +15,13 @@ import {
   type IntakeFetchFn,
 } from "@/lib/ai/intake-client";
 import { convertDraftToWorkload } from "@/lib/ai/intake-normalization";
+import {
+  createIntakeRequestTracker,
+  mergeExtractedWorkloads,
+} from "@/lib/ai/intake-workflow";
 import { getModelById } from "@/lib/pricing/catalog";
 import type { DraftWorkloadExtraction, IntakeExtractionPayload } from "@/types/intake";
+import type { Workload } from "@/types/workload";
 
 function makeCompleteDraft(
   overrides: Partial<DraftWorkloadExtraction> = {},
@@ -342,5 +347,109 @@ describe("Natural-Language Intake Client Adapter & UI (Day 3 Milestone 3)", () =
     expect(html).toContain('id="input-mode-panel-ai"');
     expect(html).toContain("Review workload");
     expect(html).toContain("Describe your LLM workloads");
+  });
+
+  it("handles append, replace, max-10 enforcement, and stale result invalidation behaviorally", () => {
+    const baseWorkload: Workload = {
+      id: "workload-1",
+      name: "Existing",
+      providerId: "openai",
+      modelId: "gpt-6.3-astra",
+      requestsPerMonth: 100_000,
+      avgInputTokens: 1_000,
+      avgOutputTokens: 200,
+      taskType: "chat",
+      qualityRequirement: "good_enough",
+      repeatedPrefixPercent: 40,
+      batchEligiblePercent: 0,
+    };
+
+    const incomingDuplicateId: Workload = {
+      ...baseWorkload,
+      id: "workload-1",
+      name: "Incoming AI Draft",
+    };
+
+    // Append deduplicates colliding IDs and invalidates existing results.
+    const appended = mergeExtractedWorkloads({
+      existing: [baseWorkload],
+      incoming: [incomingDuplicateId],
+      mode: "append",
+      hasExistingResults: true,
+    });
+    expect(appended.ok).toBe(true);
+    if (appended.ok) {
+      expect(appended.workloads).toHaveLength(2);
+      expect(appended.workloads[0]?.id).toBe("workload-1");
+      expect(appended.workloads[1]?.id).not.toBe("workload-1");
+      expect(appended.shouldInvalidateResults).toBe(true);
+      expect(appended.showStaleNotice).toBe(true);
+    }
+
+    // Replace swaps workloads cleanly and invalidates prior results.
+    const replaced = mergeExtractedWorkloads({
+      existing: [baseWorkload],
+      incoming: [incomingDuplicateId],
+      mode: "replace",
+      hasExistingResults: true,
+    });
+    expect(replaced.ok).toBe(true);
+    if (replaced.ok) {
+      expect(replaced.workloads).toHaveLength(1);
+      expect(replaced.workloads[0]?.name).toBe("Incoming AI Draft");
+      expect(replaced.shouldInvalidateResults).toBe(true);
+    }
+
+    // Append beyond MAX_WORKLOADS (10) is rejected cleanly.
+    const tenExisting = Array.from({ length: 10 }, (_, i) => ({
+      ...baseWorkload,
+      id: `w-${i + 1}`,
+    }));
+    const overflowAppend = mergeExtractedWorkloads({
+      existing: tenExisting,
+      incoming: [incomingDuplicateId],
+      mode: "append",
+      hasExistingResults: false,
+    });
+    expect(overflowAppend.ok).toBe(false);
+  });
+
+  it("supports missing-field correction before canonical conversion and protects against cancelled or stale responses", () => {
+    // 1. Incomplete draft fails conversion, then succeeds after user fills missing fields.
+    const incompleteDraft = makeCompleteDraft({
+      modelId: null,
+      avgInputTokens: null,
+      qualityRequirement: null,
+      suppliedFields: ["name", "providerId", "requestsPerMonth", "avgOutputTokens", "taskType", "repeatedPrefixPercent", "batchEligiblePercent"],
+      missingFields: ["modelId", "avgInputTokens", "qualityRequirement"],
+    });
+    expect(convertDraftToWorkload(incompleteDraft, "ai-fixed").ok).toBe(false);
+
+    const correctedDraft: DraftWorkloadExtraction = {
+      ...incompleteDraft,
+      modelId: "claude-sonnet-5-5",
+      avgInputTokens: 1_500,
+      qualityRequirement: "good_enough",
+    };
+    const converted = convertDraftToWorkload(correctedDraft, "ai-fixed");
+    expect(converted.ok).toBe(true);
+    if (converted.ok) {
+      expect(converted.workload.modelId).toBe("claude-sonnet-5-5");
+      expect(converted.workload.avgInputTokens).toBe(1_500);
+    }
+
+    // 2. Overlapping requests abort earlier calls and ignore stale responses.
+    const tracker = createIntakeRequestTracker();
+    const first = tracker.begin();
+    const second = tracker.begin();
+    expect(first.signal.aborted).toBe(true);
+    expect(second.signal.aborted).toBe(false);
+    expect(tracker.isCurrent(first.id)).toBe(false);
+    expect(tracker.isCurrent(second.id)).toBe(true);
+
+    // 3. Explicit cancel aborts the active call and invalidates it.
+    tracker.cancel();
+    expect(second.signal.aborted).toBe(true);
+    expect(tracker.isCurrent(second.id)).toBe(false);
   });
 });
