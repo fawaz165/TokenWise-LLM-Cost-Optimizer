@@ -237,7 +237,20 @@ Re-verified all `21` models across all `6` providers against official provider d
 - Added `6` Milestone 4 integration & SSR component-rendering tests in [`tests/calculator-integration.test.tsx`](file:///d:/TokenWise-LLM%20Cost%20Optimizer/tests/calculator-integration.test.tsx) (`63` total passing tests across `8` test files).
 - **Browser check note:** Delegated live Chrome DevTools inspection on `http://localhost:3000` (`/` and `/calculator`); Chrome DevTools MCP failed to connect because Chrome remote debugging (`DevToolsActivePort`) was not active in the user environment. Logged transparently for Milestone 5/live confirmation rather than fabricating browser checks.
 
-### Milestone 5 — Headless Chrome Verification, UI Fixes, Lighthouse & Closeout (`2026-12-19`)
+---
+
+## 2026-12-19 — Verification & Closeout Activities (Accounted Separately; Hours Pending Day 3 Closeout)
+
+- Milestone 4 GitHub push (`e46c625`) and CI verification (run `50470140939`: `success`).
+- Isolated headless Chrome and Playwright verification across desktop (`1280x800`) and mobile (`375x812`) viewports.
+- Desktop and mobile screenshot capture (`6` updated PNGs in `docs/screenshots/m4-*.png`).
+- Responsive KPI card overflow fixes (`@container`, `@md:grid-cols-2`, `@5xl:grid-cols-4`, `min-w-0 wrap-anywhere`) and strategy grid refinement.
+- Removal of unintended literal backticks in `IllustrativePreview.tsx`.
+- Lighthouse process troubleshooting and bounded retries (`180s` limit per attempt).
+- Final regression testing, reaching `64` passing tests across `8` test files.
+- Day 2 documentation closeout (`README.md`, `TESTS.md`, `DEVLOG.md`, `RETRO.md`, `BUILD_LOG.md` finalized with `5 hours` for `2026-12-18`).
+
+### Milestone 5 — Detailed Headless Chrome, UI Fixes & Lighthouse Notes (`2026-12-19`)
 - Verified Milestone 4 commit (`e46c625`) push to `origin/main` and confirmed GitHub Actions CI run `50470140939` passed (`success`).
 - Ran isolated headless Chrome (`playwright-core` in external scratch directory, zero repo `package.json` additions) across desktop (`1280x800`) and mobile (`375x812`) viewports against production `next start`.
 - Visually inspected screenshots and caught two genuine polish bugs:

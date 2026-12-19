@@ -18,14 +18,25 @@
 
 ---
 
-## Day 2 — 2026-12-18 (Verified & Closed Out 2026-12-19)
+## Day 2 — 2026-12-18
 
-**Hours worked:** [Pending actual time confirmation]
+**Hours worked:** 5 hours
 
-**Shipped today:** Re-verified all 21 official LLM pricing entries (`2026-12-18`) and built the deterministic baseline cost engine (`BigInt` token & `picoUsd` arithmetic with JSON-safe DTOs), task-aware model recommendations across all 6 tasks and 3 quality tiers with provisional auto-apply safeguards and `MODEL_TIERS.md` parity tests, five non-double-counting optimization strategies (downgrade, caching with floors/blocks/TTL writes/storage, Batch API vs. DeepSeek off-peak UTC, competing multi-tier routing, and separate illustrative 20% Meterline committed capacity), full `/calculator` integration with editable Advanced Assumptions and stale-result invalidation, reproducible server-rendered landing preview, 64 passing automated tests across 8 files, headless Chrome desktop/mobile verification (`0` console/hydration errors, `0 px` overflow), 6 updated screenshots, and local mobile Lighthouse audits (`/` Perf `83`, A11y `100`, BP `100`, SEO `100`; `/calculator` Perf `84`, A11y `100`, BP `100`, SEO `100`).
+**Shipped today:**
+- Deterministic baseline LLM cost engine.
+- Task-specific, quality-aware model recommendation engine.
+- Verified versus provisional recommendation safeguards.
+- Five optimization strategies with provider-specific discount restrictions.
+- Double-counting prevention and exact financial calculations.
+- Calculator integration with optimization results.
+- Configurable optimization assumptions.
+- Per-workload recommendations and separate committed-capacity scenarios.
+- Automated regression tests and technical documentation.
 
-**Learned:** [Pending personal confirmation]
+**Learned:** LLM cost optimization requires more than comparing model prices. Quality requirements, context limits, caching costs, batch eligibility and discount compatibility must be considered together. Exact financial arithmetic is important for producing consistent and trustworthy savings estimates.
 
-**Stuck on:** [Pending personal confirmation]
+**Stuck on:** Long-context pricing thresholds, provisional model compatibility, discount stacking, financial precision and Chrome DevTools connectivity.
 
-**Tomorrow:** Implement Day 3 natural-language workload intake (`POST /api/intake` with Gemini structured JSON extraction validated strictly by Zod, keeping all cost calculations deterministic) plus LLM-output validation tests.
+**Tomorrow:** Complete outstanding browser verification, responsive UI fixes and Lighthouse testing, then implement natural-language workload intake and API security.
+
+> **Note for Day 3 Build Log:** Verification and closeout work completed on `2026-12-19` (Milestone 4 push/CI, isolated headless Chrome/Playwright verification, screenshots, KPI overflow fix, backtick removal, Lighthouse retries, `64`-test closeout, and Day 2 docs closeout) is logged separately under `2026-12-19` in [DEVLOG.md](file:///d:/TokenWise-LLM%20Cost%20Optimizer/DEVLOG.md) and will be accounted for with Day 3's confirmed working hours.
