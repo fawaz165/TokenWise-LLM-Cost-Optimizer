@@ -12,7 +12,7 @@
 
 ---
 
-## Current Functionality (Day 1 + Day 2 Milestones 1–4 Implemented)
+## Current Functionality (Day 1 + Day 2 + Day 3 Milestones 1–3 Implemented)
 
 - **Responsive Fintech SaaS Landing Page (`/`):**
   - Ten-section layout covering hero, reproducible engine-generated illustrative workload breakdown (`EXAMPLE_WORKLOADS[0]`), six provider categories (no official partnerships claimed), overspend problem analysis, three-step workflow, five optimization strategies, privacy & transparency commitments, accessible five-item FAQ accordion, and final CTA/footer.
@@ -25,6 +25,11 @@
   - Enter up to `10` workloads per session with provider-filtered model selection, monthly requests (`1` to `1,000,000,000`), average input/output tokens (`0` to `2,000,000`, non-zero sum), task type, quality requirement, repeated input prefix `%`, and batch eligibility `%`.
   - Review validated workloads with `BigInt` aggregate token math, click **Calculate savings** to run `calculatePortfolioBaseline` + `optimizePortfolio`, inspect 4 KPI summary cards, reconciled incremental strategy breakdowns, per-workload trade-offs, up to 3 `Verified` vs `Provisional` alternatives, editable Advanced Assumptions, and a separate illustrative `20%` Meterline committed-capacity benchmark.
   - Editing any workload immediately clears stale results so outdated figures are never shown as current, and valid drafts persist locally in `localStorage` (`tokenwise.workloads.v1`).
+- **Natural-Language Workload Intake UI & Manual Fallback (`/calculator` — Day 3 Milestones 1–3):**
+  - Accessible `Manual entry` / `Describe with AI` tab switcher preserving existing workloads and results across switches.
+  - Features a `4,000`-character textarea with live counter, privacy notice, three synthetic illustrative examples (populating text only, never auto-submitting), request cancellation, stale-response protection, and graceful manual fallback.
+  - Includes editable draft review (`ExtractedWorkloadReview`) displaying `Supplied`, `Inferred`, `Missing`, `Needs confirmation`, and `Unsupported model` states with icons + text, conversion assumptions, `convertDraftToWorkload` validation, and explicit **Add extracted workloads** / **Replace existing workloads** / **Cancel** choices enforcing the `10`-workload cap.
+  - **Current limitation:** Live `POST /api/intake` remains intentionally disabled (`HTTP 503` `SERVICE_DISABLED`) until Day 3 Milestone 4 durable per-IP rate limiting and hard `$5/day` atomic budget enforcement are active. Manual entry works completely offline without credentials.
 
 ---
 

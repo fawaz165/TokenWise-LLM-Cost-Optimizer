@@ -17,6 +17,7 @@ import {
 } from "@/lib/storage/workload-storage";
 import {
   createDefaultWorkload,
+  createUniqueWorkloadId,
   EXAMPLE_WORKLOADS,
 } from "@/lib/utils/workloads";
 import {
@@ -24,19 +25,41 @@ import {
   runCalculatorAnalysis,
   type CalculatorAssumptions,
 } from "@/lib/engine/calculator-runner";
+import type { IntakeFetchFn } from "@/lib/ai/intake-client";
 import {
   CalculatorFormSchema,
   MAX_WORKLOADS,
 } from "@/lib/validation/workload";
 import type { BaselineEngineIssue } from "@/types/engine";
+import type { IntakeExtractionPayload } from "@/types/intake";
 import type { PortfolioOptimizationResult } from "@/types/optimization";
-import type { CalculatorFormValues, WorkloadList } from "@/types/workload";
+import type {
+  CalculatorFormValues,
+  Workload,
+  WorkloadList,
+} from "@/types/workload";
 import { Badge } from "@/components/ui/Badge";
+import { ExtractedWorkloadReview } from "./ExtractedWorkloadReview";
+import { NaturalLanguageIntake } from "./NaturalLanguageIntake";
 import { OptimizationResultsPanel } from "./OptimizationResultsPanel";
 import { WorkloadCard } from "./WorkloadCard";
+import {
+  WorkloadInputMode,
+  type CalculatorInputMode,
+} from "./WorkloadInputMode";
 import { WorkloadSummaryReview } from "./WorkloadSummaryReview";
 
-export function WorkloadCalculator() {
+interface WorkloadCalculatorProps {
+  intakeFetcher?: IntakeFetchFn;
+}
+
+export function WorkloadCalculator({
+  intakeFetcher,
+}: WorkloadCalculatorProps = {}) {
+  const [inputMode, setInputMode] = useState<CalculatorInputMode>("manual");
+  const [aiDescription, setAiDescription] = useState("");
+  const [extractedPayload, setExtractedPayload] =
+    useState<IntakeExtractionPayload | null>(null);
   const [ready, setReady] = useState(false);
   const [edited, setEdited] = useState(false);
   const [storageNotice, setStorageNotice] = useState<string | null>(null);
@@ -233,10 +256,53 @@ export function WorkloadCalculator() {
   }
 
   function handleEditWorkloads() {
+    setInputMode("manual");
     document
       .getElementById("workload-entries")
       ?.scrollIntoView({ behavior: "smooth" });
     setFocus("workloads.0.name");
+  }
+
+  function handleApplyExtractedWorkloads(
+    incoming: readonly Workload[],
+    mode: "append" | "replace",
+  ) {
+    const existing = watchedWorkloads ?? [];
+    let combined: Workload[];
+
+    if (mode === "append") {
+      const takenIds = existing.map((w) => w.id);
+      const uniqueIncoming = incoming.map((w) => {
+        const nextId = takenIds.includes(w.id)
+          ? createUniqueWorkloadId(takenIds)
+          : w.id;
+        takenIds.push(nextId);
+        return { ...w, id: nextId };
+      });
+      combined = [...existing, ...uniqueIncoming].slice(0, MAX_WORKLOADS);
+    } else {
+      const takenIds: string[] = [];
+      combined = incoming.slice(0, MAX_WORKLOADS).map((w) => {
+        const nextId = takenIds.includes(w.id)
+          ? createUniqueWorkloadId(takenIds)
+          : w.id;
+        takenIds.push(nextId);
+        return { ...w, id: nextId };
+      });
+    }
+
+    reset({ workloads: combined });
+    setEdited(true);
+    setEngineIssues([]);
+    if (analysisResult !== null) {
+      setAnalysisResult(null);
+      setStaleNotice(true);
+    } else {
+      setStaleNotice(false);
+    }
+    setExtractedPayload(null);
+    setReviewedWorkloads(combined as WorkloadList);
+    setInputMode("manual");
   }
 
   const rootWorkloadsError =
@@ -281,6 +347,38 @@ export function WorkloadCalculator() {
         </div>
       )}
 
+      <WorkloadInputMode mode={inputMode} onModeChange={setInputMode} />
+
+      <div
+        id="input-mode-panel-ai"
+        role="tabpanel"
+        aria-labelledby="input-mode-tab-ai"
+        hidden={inputMode !== "ai"}
+      >
+        <NaturalLanguageIntake
+          description={aiDescription}
+          onDescriptionChange={setAiDescription}
+          onExtracted={(payload) => setExtractedPayload(payload)}
+          onManualFallback={() => setInputMode("manual")}
+          intakeFetcher={intakeFetcher}
+        />
+
+        {extractedPayload && (
+          <ExtractedWorkloadReview
+            payload={extractedPayload}
+            existingWorkloadCount={fields.length}
+            onApply={handleApplyExtractedWorkloads}
+            onCancel={() => setExtractedPayload(null)}
+          />
+        )}
+      </div>
+
+      <div
+        id="input-mode-panel-manual"
+        role="tabpanel"
+        aria-labelledby="input-mode-tab-manual"
+        hidden={inputMode !== "manual"}
+      >
       <div
         id="workload-entries"
         className="mb-6 flex scroll-mt-24 flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs sm:px-6"
@@ -398,6 +496,7 @@ export function WorkloadCalculator() {
           </button>
         </div>
       </form>
+      </div>
 
       {staleNotice && !analysisResult && (
         <div

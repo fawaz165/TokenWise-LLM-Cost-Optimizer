@@ -1,7 +1,7 @@
 # TokenWise — Test Suite Documentation (`TESTS.md`)
 
 **Test Runner:** Vitest `5.1.2` (`vitest.config.mts`)  
-**Current Total (Day 3 Milestone 2 — `2026-12-19`):** **10 test files, 81 passing unit/integration tests**
+**Current Total (Day 3 Milestone 3 — `2026-12-19`):** **11 test files, 90 passing unit/integration tests**
 
 ---
 
@@ -135,10 +135,24 @@ npm run test:watch
   7. Mocked prompt-injection containment verifying system/user separation, rejection of injected extra fields (`apiKey`, `savingsPercent`), and rejection of markdown-wrapped JSON.
   8. Complete draft conversion to canonical `WorkloadSchema` and strict rejection of incomplete drafts at the calculation boundary.
 
+### 11. [tests/intake-ui.test.tsx](file:///d:/TokenWise-LLM%20Cost%20Optimizer/tests/intake-ui.test.tsx) — `8` tests (Day 3 Milestone 3 — Mocked)
+- **Purpose:** Verifies client-side intake isolation, error mapping, illustrative examples, accessible input modes, editable draft review rendering, and max-10 enforcement without paid Gemini calls:
+  1. Confirms `src/lib/ai/intake-client.ts` import lines never reference `@google/genai`, `gemini-client`, `intake-service`, `./config`, or `GEMINI_API_KEY`.
+  2. Confirms `3` illustrative examples reference valid catalog models (`claude-sonnet-5-5`, `gpt-6.3-astra`, `gemini-4-carbon`) plus incomplete Example C.
+  3. Validates empty (`400`) and oversized (`> 4,000` chars, `413`) input client-side before issuing HTTP requests.
+  4. Maps `503` service disabled, `429` rate limit, budget exhaustion, `504` timeout/abort, network failures, and schema-invalid responses safely.
+  5. Validates a mocked successful extraction payload end-to-end through `convertDraftToWorkload`.
+  6. Renders accessible `WorkloadInputMode` tabs, `NaturalLanguageIntake` form/privacy/availability notice, and `IntakeErrorNotice`.
+  7. Renders `ExtractedWorkloadReview` with `Supplied`, `Inferred`, `Missing`, `Unsupported model` badges, `30-day month` assumption, AI-claim disclaimer, and `max-10` append warning.
+  8. Confirms `WorkloadCalculator` keeps `Manual entry` active by default alongside `Describe with AI`.
+
+## Completed Browser Verification (Day 3 Milestone 3 — `2026-12-19`)
+- **Isolated Headless Chrome (`playwright-core` against local `next start`):** Verified `/calculator` desktop (`1280x800`) and mobile (`375x812`) with `0 px` horizontal overflow, `0` page errors, `0` hydration warnings, real disabled `POST /api/intake` (`HTTP 503`) triggering friendly manual fallback while preserving description, and isolated Playwright-mocked draft review fixture showing `Supplied`/`Inferred`/`Missing`/`Needs confirmation` badges and `30-day month` assumption. Screenshots saved under `docs/screenshots/d3-ai-*.png` (`d3-ai-review-mocked.png` explicitly captures the mocked fixture, not a live Gemini call).
+
 ---
 
-## Planned Tests (Day 3 Milestones 3–5 & Days 4–5 — Not Implemented Yet)
+## Planned Tests (Day 3 Milestones 4–5 & Days 4–5 — Not Implemented Yet)
 
-- **Day 3 (Milestones 3–4):** Natural-language intake UI + manual fallback, durable per-IP rate limits, and atomic `$5/day` budget reservation/settlement tests.
+- **Day 3 (Milestone 4):** Durable per-IP rate limits and atomic `$5/day` budget reservation/settlement tests.
 - **Days 4–5 — Report API & Rate-Limit Tests:**
   - Report persistence, unique public slug lookup, and rate-limit/budget guard enforcement.
