@@ -1,3 +1,4 @@
+import { IntakeError } from "@/lib/ai/errors";
 import { PICO_USD_PER_USD } from "@/lib/engine/precision";
 import type { IntakeUsageMetadata } from "@/types/intake";
 
@@ -7,20 +8,47 @@ import type { IntakeUsageMetadata } from "@/types/intake";
  */
 export const HARD_DAILY_BUDGET_CAP_PICO_USD = 5n * PICO_USD_PER_USD;
 
-export interface ModelTokenPricingMicroUsd {
-  readonly inputPer1MMicroUsd: bigint;
-  readonly outputPer1MMicroUsd: bigint;
-}
-
 /**
- * Verified pricing for `gemini-3.5-flash-lite` (official rate card verified 2026-12-19):
- *   Input:  $0.30 / 1M tokens = 300,000 micro-USD / 1M tokens
- *   Output: $2.50 / 1M tokens = 2,500,000 micro-USD / 1M tokens (covers visible + thinking)
+ * Verified model pricing table for server-side budget enforcement.
+ * Rejects any unsupported `GEMINI_MODEL` override so budget math always matches
+ * the actual configured model's rate card.
  */
 export const GEMINI_35_FLASH_LITE_PRICING: ModelTokenPricingMicroUsd = {
   inputPer1MMicroUsd: 300_000n,
   outputPer1MMicroUsd: 2_500_000n,
 };
+
+export const VERIFIED_INTAKE_MODEL_PRICING: Readonly<
+  Record<string, ModelTokenPricingMicroUsd>
+> = {
+  "gemini-3.5-flash-lite": GEMINI_35_FLASH_LITE_PRICING,
+};
+
+/**
+ * Additional safety margin added to exact `countTokens` output to cover
+ * structured `responseJsonSchema` framing overhead until verified live against
+ * Gemini billing invoices.
+ */
+export const COUNT_TOKENS_SCHEMA_SAFETY_MARGIN = 512;
+
+export function getVerifiedIntakeModelPricing(
+  modelId: string,
+): ModelTokenPricingMicroUsd {
+  const pricing = VERIFIED_INTAKE_MODEL_PRICING[modelId];
+  if (!pricing) {
+    throw new IntakeError(
+      "INVALID_CONFIG",
+      `Unsupported intake model "${modelId}". Only verified models with confirmed billing rates are permitted.`,
+      503,
+    );
+  }
+  return pricing;
+}
+
+export interface ModelTokenPricingMicroUsd {
+  readonly inputPer1MMicroUsd: bigint;
+  readonly outputPer1MMicroUsd: bigint;
+}
 
 /**
  * Converts a USD budget (<= $5.00) strictly to integer pico-USD without floats.

@@ -35,6 +35,7 @@ const SecurityEnvSchema = z.object({
       `INTAKE_DAILY_BUDGET_USD cannot exceed $${HARD_DAILY_BUDGET_CAP_USD}.`,
     )
     .default(HARD_DAILY_BUDGET_CAP_USD),
+  TRUST_CLOUDFLARE_HEADERS: z.enum(["true", "false"]).optional().default("false"),
 });
 
 export interface IntakeSecurityConfig {
@@ -47,6 +48,7 @@ export interface IntakeSecurityConfig {
   readonly dailyBudgetUsd: number;
   readonly maxBodyBytes: number;
   readonly dbTimeoutMs: number;
+  readonly trustCloudflareHeaders?: boolean;
 }
 
 /**
@@ -97,6 +99,7 @@ export function loadSecurityConfig(
     dailyBudgetUsd: data.INTAKE_DAILY_BUDGET_USD,
     maxBodyBytes: DEFAULT_MAX_BODY_BYTES,
     dbTimeoutMs: DEFAULT_DB_TIMEOUT_MS,
+    trustCloudflareHeaders: data.TRUST_CLOUDFLARE_HEADERS === "true",
   };
 }
 

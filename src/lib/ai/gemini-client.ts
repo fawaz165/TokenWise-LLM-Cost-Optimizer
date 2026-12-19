@@ -18,6 +18,14 @@ export interface IntakeLlmClient {
     readonly description: string;
     readonly signal?: AbortSignal;
   }): Promise<RawLlmExtractionResponse>;
+  /**
+   * Optional exact provider token counter using the same systemInstruction and
+   * contents as generation. Used before atomic budget reservation.
+   */
+  countInputTokens?(params: {
+    readonly description: string;
+    readonly signal?: AbortSignal;
+  }): Promise<number>;
 }
 
 /**
@@ -88,6 +96,31 @@ export function createGeminiIntakeClient(
   const systemInstruction = buildIntakeSystemInstruction();
 
   return {
+    async countInputTokens({ description, signal }) {
+      try {
+        const res = await ai.models.countTokens({
+          model: config.model,
+          contents: buildIntakeUserPrompt(description),
+          config: {
+            systemInstruction,
+            abortSignal: signal,
+          },
+        });
+        const count = res.totalTokens ?? 0;
+        if (!Number.isFinite(count) || count <= 0) {
+          throw new IntakeError(
+            "SECURITY_UNAVAILABLE",
+            "Unable to verify input token count before reservation.",
+            503,
+          );
+        }
+        return Math.ceil(count);
+      } catch (err) {
+        if (err instanceof IntakeError) throw err;
+        throw toSafeIntakeError(err);
+      }
+    },
+
     async extractWorkloadDrafts({ description, signal }) {
       const controller = new AbortController();
       let timedOut = false;

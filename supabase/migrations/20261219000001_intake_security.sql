@@ -46,18 +46,33 @@ create table if not exists public.llm_usage_events (
 create index if not exists idx_llm_usage_events_date_status
   on public.llm_usage_events (budget_date, status);
 
+-- 4. Single-row global safety-halt guard (persists across UTC day rollover)
+create table if not exists public.llm_budget_guard (
+  id smallint primary key check (id = 1),
+  global_halted boolean not null default false,
+  halt_reason text,
+  halted_at timestamptz
+);
+
+insert into public.llm_budget_guard (id, global_halted)
+values (1, false)
+on conflict (id) do nothing;
+
 -- Enable Row Level Security (default deny-all for anon/authenticated)
 alter table public.intake_rate_limits enable row level security;
 alter table public.llm_daily_budget enable row level security;
 alter table public.llm_usage_events enable row level security;
+alter table public.llm_budget_guard enable row level security;
 
 revoke all on table public.intake_rate_limits from public, anon, authenticated;
 revoke all on table public.llm_daily_budget from public, anon, authenticated;
 revoke all on table public.llm_usage_events from public, anon, authenticated;
+revoke all on table public.llm_budget_guard from public, anon, authenticated;
 
 grant all on table public.intake_rate_limits to service_role;
 grant all on table public.llm_daily_budget to service_role;
 grant all on table public.llm_usage_events to service_role;
+grant all on table public.llm_budget_guard to service_role;
 
 -- =============================================================================
 -- Atomic RPC 1: Fixed-window UTC per-client rate limiter
@@ -149,6 +164,7 @@ set search_path = public, pg_temp
 as $$
 declare
   v_hard_ceiling bigint := 5000000000000; -- $5.00 in pico_usd
+  v_guard public.llm_budget_guard%rowtype;
   v_budget public.llm_daily_budget%rowtype;
 begin
   if p_request_id is null or p_budget_date is null or p_model_id is null then
@@ -161,16 +177,16 @@ begin
     raise exception 'cap_pico_usd must be between 1 and 5000000000000 ($5.00)';
   end if;
 
-  -- Idempotency check for duplicate request_id
-  if exists (select 1 from public.llm_usage_events where request_id = p_request_id) then
-    select * into v_budget from public.llm_daily_budget where budget_date = p_budget_date;
-    granted := false;
-    reason := 'duplicate_request';
-    reserved_total_pico_usd := coalesce(v_budget.reserved_pico_usd, 0);
-    settled_total_pico_usd := coalesce(v_budget.settled_pico_usd, 0);
-    return next;
-    return;
-  end if;
+  -- Check persistent global safety halt FIRST (cannot be bypassed by UTC rollover)
+  insert into public.llm_budget_guard (id, global_halted)
+  values (1, false)
+  on conflict (id) do nothing;
+
+  select *
+  into v_guard
+  from public.llm_budget_guard
+  where id = 1
+  for update;
 
   -- Ensure date row exists and lock it exclusively for atomic check-and-reserve
   insert into public.llm_daily_budget (budget_date, reserved_pico_usd, settled_pico_usd, halted)
@@ -183,9 +199,19 @@ begin
   where budget_date = p_budget_date
   for update;
 
-  if v_budget.halted then
+  if v_guard.global_halted or v_budget.halted then
     granted := false;
     reason := 'budget_halted';
+    reserved_total_pico_usd := v_budget.reserved_pico_usd;
+    settled_total_pico_usd := v_budget.settled_pico_usd;
+    return next;
+    return;
+  end if;
+
+  -- Idempotency check AFTER acquiring row lock to prevent concurrent races
+  if exists (select 1 from public.llm_usage_events where request_id = p_request_id) then
+    granted := false;
+    reason := 'duplicate_request';
     reserved_total_pico_usd := v_budget.reserved_pico_usd;
     settled_total_pico_usd := v_budget.settled_pico_usd;
     return next;
@@ -201,27 +227,36 @@ begin
     return;
   end if;
 
+  begin
+    insert into public.llm_usage_events (
+      request_id,
+      budget_date,
+      reserved_pico_usd,
+      status,
+      model_id
+    )
+    values (
+      p_request_id,
+      p_budget_date,
+      p_reserve_pico_usd,
+      'reserved',
+      p_model_id
+    );
+  exception when unique_violation then
+    granted := false;
+    reason := 'duplicate_request';
+    reserved_total_pico_usd := v_budget.reserved_pico_usd;
+    settled_total_pico_usd := v_budget.settled_pico_usd;
+    return next;
+    return;
+  end;
+
   update public.llm_daily_budget
   set
     reserved_pico_usd = reserved_pico_usd + p_reserve_pico_usd,
     updated_at = timezone('utc', now())
   where budget_date = p_budget_date
   returning * into v_budget;
-
-  insert into public.llm_usage_events (
-    request_id,
-    budget_date,
-    reserved_pico_usd,
-    status,
-    model_id
-  )
-  values (
-    p_request_id,
-    p_budget_date,
-    p_reserve_pico_usd,
-    'reserved',
-    p_model_id
-  );
 
   granted := true;
   reason := 'reserved';
@@ -320,6 +355,15 @@ begin
     updated_at = timezone('utc', now())
   where public.llm_daily_budget.budget_date = v_event.budget_date
   returning * into v_budget;
+
+  if v_overrun then
+    update public.llm_budget_guard
+    set
+      global_halted = true,
+      halt_reason = 'billing_overrun:' || p_request_id::text,
+      halted_at = timezone('utc', now())
+    where id = 1;
+  end if;
 
   update public.llm_usage_events
   set

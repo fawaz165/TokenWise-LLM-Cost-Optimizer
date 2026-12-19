@@ -200,6 +200,7 @@ export function createInMemorySecurityStoreForTests(options?: {
     string,
     { reserved: bigint; settled: bigint; halted: boolean }
   >();
+  let globalHalted = false;
   const events = new Map<
     string,
     {
@@ -259,7 +260,7 @@ export function createInMemorySecurityStoreForTests(options?: {
           settledTotalPicoUsd: day.settled,
         };
       }
-      if (day.halted) {
+      if (globalHalted || day.halted) {
         return {
           granted: false,
           reason: "budget_halted",
@@ -342,6 +343,9 @@ export function createInMemorySecurityStoreForTests(options?: {
         settled: day.settled + finalActual,
         halted: day.halted || overrun,
       };
+      if (overrun) {
+        globalHalted = true;
+      }
       budgets.set(ev.budgetDate, updated);
       events.set(requestId, {
         ...ev,

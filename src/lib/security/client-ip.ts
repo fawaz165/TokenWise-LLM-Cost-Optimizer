@@ -1,35 +1,47 @@
 import { createHmac } from "node:crypto";
+import { isIP } from "node:net";
 
 export interface TrustedClientIdentity {
   readonly rawIp: string;
   readonly source: "vercel" | "cloudflare" | "unknown_shared_bucket";
 }
 
-function isPlausibleIp(value: string): boolean {
+export interface ExtractClientIpOptions {
+  /**
+   * Must remain `false` on Vercel unless a verified Cloudflare proxy sits in
+   * front of the origin and strips untrusted client `cf-connecting-ip` headers.
+   */
+  readonly trustCloudflareHeaders?: boolean;
+}
+
+function isValidIpAddress(value: string): boolean {
   const trimmed = value.trim();
   if (!trimmed || trimmed.length > 45) return false;
-  // IPv4 or IPv6 characters only
-  return /^[0-9a-fA-F.:]+$/.test(trimmed);
+  return isIP(trimmed) !== 0;
 }
 
 /**
  * Extracts a client IP strictly from deployment-platform-verified headers.
- * Intentionally ignores arbitrary client-supplied `x-forwarded-for` chains
- * unless written by a trusted platform header (`x-vercel-forwarded-for` or
- * `cf-connecting-ip`). Missing or untrusted metadata falls back to a shared
- * conservative bucket so attackers cannot bypass limits by omitting headers.
+ * - On Vercel: trusts `x-vercel-forwarded-for` (validated with `node:net isIP`).
+ * - Ignores arbitrary client-supplied `x-forwarded-for` chains.
+ * - Ignores `cf-connecting-ip` unless `trustCloudflareHeaders: true` is explicitly configured.
+ * - Missing or malformed metadata falls back to a shared conservative bucket so
+ *   attackers cannot bypass per-IP limits by omitting or spoofing headers.
  */
 export function extractTrustedClientIp(
   headers: Headers,
+  options: ExtractClientIpOptions = {},
 ): TrustedClientIdentity {
   const vercelIp = headers.get("x-vercel-forwarded-for")?.split(",")[0]?.trim();
-  if (vercelIp && isPlausibleIp(vercelIp)) {
+  if (vercelIp && isValidIpAddress(vercelIp)) {
     return { rawIp: vercelIp, source: "vercel" };
   }
 
-  const cfIp = headers.get("cf-connecting-ip")?.trim();
-  if (cfIp && isPlausibleIp(cfIp)) {
-    return { rawIp: cfIp, source: "cloudflare" };
+  if (options.trustCloudflareHeaders) {
+    const cfIp = headers.get("cf-connecting-ip")?.trim();
+    if (cfIp && isValidIpAddress(cfIp)) {
+      return { rawIp: cfIp, source: "cloudflare" };
+    }
   }
 
   return {

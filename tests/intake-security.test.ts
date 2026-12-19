@@ -103,11 +103,19 @@ function makeValidExtractionJson() {
 
 function makeMockLlmClient(
   override?: () => Promise<{ text: string; usage: ReturnType<typeof normalizeGeminiUsageMetadata> }>,
+  options?: { omitCountTokens?: boolean; countedInputTokens?: number },
 ): { client: IntakeLlmClient; getCallCount: () => number } {
   let calls = 0;
   return {
     getCallCount: () => calls,
     client: {
+      ...(options?.omitCountTokens
+        ? {}
+        : {
+            async countInputTokens() {
+              return options?.countedInputTokens ?? 750;
+            },
+          }),
       async extractWorkloadDrafts() {
         calls += 1;
         if (override) return override();
@@ -183,10 +191,23 @@ describe("Security Controls, Rate Limiting & Hard $5 Budget (Day 3 Milestone 4)"
     });
   });
 
-  it("extracts trusted platform IP headers only, ignores spoofed x-forwarded-for, and HMAC-hashes identifiers", () => {
+  it("extracts trusted platform IP headers only, ignores spoofed x-forwarded-for and untrusted cf-connecting-ip, rejects malformed IPs, and HMAC-hashes identifiers", () => {
     const spoofed = new Headers({ "x-forwarded-for": "1.2.3.4" });
     const idSpoofed = extractTrustedClientIp(spoofed);
     expect(idSpoofed.source).toBe("unknown_shared_bucket");
+
+    const spoofedCf = new Headers({ "cf-connecting-ip": "198.51.100.77" });
+    expect(extractTrustedClientIp(spoofedCf).source).toBe(
+      "unknown_shared_bucket",
+    );
+    expect(
+      extractTrustedClientIp(spoofedCf, { trustCloudflareHeaders: true }),
+    ).toEqual({ rawIp: "198.51.100.77", source: "cloudflare" });
+
+    const malformed = new Headers({ "x-vercel-forwarded-for": "999.999.999.999" });
+    expect(extractTrustedClientIp(malformed).source).toBe(
+      "unknown_shared_bucket",
+    );
 
     const vercel = new Headers({ "x-vercel-forwarded-for": "203.0.113.10" });
     const idVercel = extractTrustedClientIp(vercel);
@@ -195,6 +216,35 @@ describe("Security Controls, Rate Limiting & Hard $5 Budget (Day 3 Milestone 4)"
     const hashed = hashClientIdentifier(idVercel, BASE_SECURITY_CONFIG.ipHashSecret);
     expect(hashed).not.toContain("203.0.113.10");
     expect(hashed).toMatch(/^[0-9a-f]{64}$/);
+  });
+
+  it("rejects unsupported model overrides and fails closed when exact countInputTokens is unavailable", async () => {
+    const store = createInMemorySecurityStoreForTests();
+    const llmNoCounter = makeMockLlmClient(undefined, { omitCountTokens: true });
+
+    const unsupportedModelRes = await handleSecureIntakeRequest(
+      makeJsonRequest({ description: "Valid workload" }),
+      {
+        securityConfig: BASE_SECURITY_CONFIG,
+        intakeConfig: { ...BASE_INTAKE_CONFIG, model: "unverified-model-x" },
+        securityStore: store,
+        llmClient: llmNoCounter.client,
+      },
+    );
+    expect(unsupportedModelRes.status).toBe(503);
+    expect(llmNoCounter.getCallCount()).toBe(0);
+
+    const noCountTokensRes = await handleSecureIntakeRequest(
+      makeJsonRequest({ description: "Valid workload" }),
+      {
+        securityConfig: BASE_SECURITY_CONFIG,
+        intakeConfig: BASE_INTAKE_CONFIG,
+        securityStore: store,
+        llmClient: llmNoCounter.client,
+      },
+    );
+    expect(noCountTokensRes.status).toBe(503);
+    expect(llmNoCounter.getCallCount()).toBe(0);
   });
 
   it("computes exact BigInt pico-USD ceilings and actual usage costs without floating-point drift", () => {
@@ -439,6 +489,17 @@ describe("Security Controls, Rate Limiting & Hard $5 Budget (Day 3 Milestone 4)"
     });
     expect(blockedAfterOverrun.granted).toBe(false);
     expect(blockedAfterOverrun.reason).toBe("budget_halted");
+
+    // Global safety halt MUST persist across UTC day rollover!
+    const blockedNextDay = await store.reserveDailyBudget({
+      requestId: "next-day-after-overrun",
+      budgetDate: "2026-12-21",
+      reservePicoUsd: 10n,
+      capPicoUsd: 1_000n,
+      modelId: "gemini-3.5-flash-lite",
+    });
+    expect(blockedNextDay.granted).toBe(false);
+    expect(blockedNextDay.reason).toBe("budget_halted");
   });
 
   it("fails closed with 503 SECURITY_UNAVAILABLE when the database fails and never invokes Gemini", async () => {
