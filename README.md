@@ -77,12 +77,18 @@ On Windows, you can also double-click `start-tokenwise.bat` at the repository ro
 
 ## Environment Variables
 
-**Day 1 requires zero external credentials or `.env.local` file.** The application runs completely locally using browser `localStorage`.
+**Manual calculator mode requires zero external credentials or `.env.local` file.** It runs completely locally using browser `localStorage`.
 
-See [.env.example](file:///d:/TokenWise-LLM%20Cost%20Optimizer/.env.example) for documented placeholders separating Day 1 (`NEXT_PUBLIC_APP_URL`) from future integrations:
-- **Day 3:** `GEMINI_API_KEY` (server-side natural-language workload extraction)
-- **Day 4+:** Supabase PostgreSQL (`NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`) and Resend (`RESEND_API_KEY`, `EMAIL_FROM`)
-- **Day 5+:** `DAILY_LLM_BUDGET_USD`, `RATE_LIMIT_MAX_REQUESTS_PER_HOUR`
+To enable the secured `POST /api/intake` endpoint later (see [.env.example](file:///d:/TokenWise-LLM%20Cost%20Optimizer/.env.example)):
+1. **Create a Supabase project** at https://supabase.com/dashboard and apply [supabase/migrations/20261219000001_intake_security.sql](file:///d:/TokenWise-LLM%20Cost%20Optimizer/supabase/migrations/20261219000001_intake_security.sql) in the SQL Editor (or via `supabase db push`).
+2. **Copy `.env.example` to `.env.local`** and configure server-only variables:
+   - `GEMINI_API_KEY`, `GEMINI_MODEL=gemini-3.5-flash-lite`
+   - `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` (never prefix with `NEXT_PUBLIC_`)
+   - `INTAKE_IP_HASH_SECRET` (random secret, min `16` chars, e.g. `openssl rand -hex 32`)
+   - `INTAKE_RATE_LIMIT_REQUESTS=5`, `INTAKE_RATE_LIMIT_WINDOW_SECONDS=60`
+   - `INTAKE_DAILY_BUDGET_USD=5` (hard-capped at `<= $5`)
+   - Keep `INTAKE_ENABLED=false` until migrations, credentials, live `countTokens` billing checks, and PostgreSQL concurrency tests are verified.
+- **Day 4+:** `RESEND_API_KEY`, `EMAIL_FROM` (not active yet).
 
 ---
 

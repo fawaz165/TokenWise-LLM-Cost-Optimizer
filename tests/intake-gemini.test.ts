@@ -334,7 +334,13 @@ describe("Gemini AI Intake Integration (Day 3 Milestone 1 — Mocked)", () => {
   });
 
   it("keeps public POST /api/intake safely disabled with HTTP 503", async () => {
-    const response = await intakePost();
+    const response = await intakePost(
+      new Request("http://localhost:3000/api/intake", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ description: "Test workload" }),
+      }),
+    );
     expect(response.status).toBe(503);
     const body = (await response.json()) as {
       ok: boolean;

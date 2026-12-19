@@ -68,6 +68,10 @@ export type IntakeErrorCode =
   | "INVALID_CONFIG"
   | "INVALID_INPUT"
   | "INPUT_TOO_LARGE"
+  | "RATE_LIMITED"
+  | "BUDGET_EXCEEDED"
+  | "BUDGET_HALTED"
+  | "SECURITY_UNAVAILABLE"
   | "TIMEOUT"
   | "PROVIDER_ERROR"
   | "INVALID_OUTPUT"
@@ -77,6 +81,7 @@ export interface IntakeErrorPayload {
   readonly code: IntakeErrorCode;
   readonly message: string;
   readonly status: number;
+  readonly retryAfterSeconds?: number;
 }
 
 export interface IntakeExtractionFailure {

@@ -1,7 +1,7 @@
 # TokenWise — Test Suite Documentation (`TESTS.md`)
 
 **Test Runner:** Vitest `5.1.2` (`vitest.config.mts`)  
-**Current Total (Day 3 Milestone 3 — `2026-12-19`):** **11 test files, 90 passing unit/integration tests**
+**Current Total (Day 3 Milestone 4 — `2026-12-19`):** **12 test files, 101 passing unit/integration tests**
 
 ---
 
@@ -151,8 +151,12 @@ npm run test:watch
 
 ---
 
-## Planned Tests (Day 3 Milestones 4–5 & Days 4–5 — Not Implemented Yet)
+### 12. [tests/intake-security.test.ts](file:///d:/TokenWise-LLM%20Cost%20Optimizer/tests/intake-security.test.ts) — `9` tests (Day 3 Milestone 4 — Unit Tests w/ Test Double)
+- **Purpose:** Tests server-only security configuration, bounded body streaming, trusted IP HMAC hashing, exact `BigInt` pico-USD billing bounds, feature gate (`INTAKE_ENABLED`), per-IP rate limiting (`5 req / 60s`, `Retry-After`, independent IPs, window expiry), atomic budget reservation/settlement/duplicate/overrun/rollover semantics, and fail-closed `503` behavior.
+- **Important limitation:** Uses `createInMemorySecurityStoreForTests` — **not** proof of PostgreSQL multi-instance transaction concurrency. Real PostgreSQL concurrency integration tests remain pending until a Supabase development database is configured locally.
 
-- **Day 3 (Milestone 4):** Durable per-IP rate limits and atomic `$5/day` budget reservation/settlement tests.
+## Planned Tests (Day 3 Milestone 5 & Days 4–5 — Not Implemented Yet)
+
+- **Day 3 (Milestone 5):** Real PostgreSQL concurrency test against isolated Supabase dev DB (when credentials provided), optional live Gemini smoke tests (only with explicit approval & credentials), and final Day 3 closeout verification.
 - **Days 4–5 — Report API & Rate-Limit Tests:**
   - Report persistence, unique public slug lookup, and rate-limit/budget guard enforcement.

@@ -48,22 +48,36 @@ export const INTAKE_EXAMPLE_DESCRIPTIONS: readonly IntakeExampleDescription[] = 
 ] as const;
 
 export function formatIntakeErrorMessage(
-  error: Pick<IntakeErrorPayload, "code" | "status" | "message">,
+  error: Pick<
+    IntakeErrorPayload,
+    "code" | "status" | "message" | "retryAfterSeconds"
+  >,
 ): string {
   if (error.code === "SERVICE_DISABLED" || error.status === 503) {
+    if (error.code === "SECURITY_UNAVAILABLE") {
+      return "AI extraction security controls are temporarily unavailable. Please try again shortly or use manual entry.";
+    }
     return "AI extraction is temporarily unavailable. You can still calculate savings using manual entry.";
   }
   if (error.code === "MISSING_CONFIG" || error.code === "INVALID_CONFIG") {
     return "AI extraction is temporarily unavailable because server configuration is incomplete. You can still calculate savings using manual entry.";
   }
   if (
-    error.message.toLowerCase().includes("budget") ||
-    (error.code as string) === "BUDGET_EXCEEDED"
+    error.code === "BUDGET_EXCEEDED" ||
+    error.code === "BUDGET_HALTED" ||
+    error.message.toLowerCase().includes("budget")
   ) {
     return "Today's AI extraction budget has been reached. Manual entry remains available.";
   }
-  if (error.status === 429) {
-    return "Too many extraction requests right now. Please wait a moment or continue with manual entry.";
+  if (error.code === "RATE_LIMITED" || error.status === 429) {
+    const waitHint =
+      typeof error.retryAfterSeconds === "number" &&
+      error.retryAfterSeconds > 0
+        ? ` Please wait ${error.retryAfterSeconds} second${
+            error.retryAfterSeconds === 1 ? "" : "s"
+          } before trying again`
+        : " Please wait a moment";
+    return `Too many extraction requests right now.${waitHint}, or continue with manual entry.`;
   }
   if (error.code === "INPUT_TOO_LARGE" || error.status === 413) {
     return `Your description exceeds the ${INTAKE_CLIENT_MAX_INPUT_CHARS.toLocaleString(
@@ -203,15 +217,27 @@ export async function requestWorkloadExtraction(
         ? errObj.message
         : "AI extraction is temporarily unavailable.";
 
+    const retryAfterHeader = response.headers.get("retry-after");
+    const parsedRetryAfter =
+      typeof errObj.retryAfterSeconds === "number"
+        ? errObj.retryAfterSeconds
+        : retryAfterHeader && /^\d+$/.test(retryAfterHeader.trim())
+          ? Number(retryAfterHeader.trim())
+          : undefined;
+
     return {
       ok: false,
       error: {
         code: code as IntakeErrorPayload["code"],
         status,
+        ...(parsedRetryAfter !== undefined
+          ? { retryAfterSeconds: parsedRetryAfter }
+          : {}),
         message: formatIntakeErrorMessage({
           code: code as IntakeErrorPayload["code"],
           status,
           message,
+          retryAfterSeconds: parsedRetryAfter,
         }),
       },
     };
