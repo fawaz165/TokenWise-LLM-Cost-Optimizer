@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { getProviders } from "@/lib/pricing/catalog";
+import { getProviders, isValidProviderModelPair } from "@/lib/pricing/catalog";
 import {
   MAX_REQUESTS_PER_MONTH,
   MAX_TOKENS_PER_REQUEST,
@@ -8,6 +8,7 @@ import {
   QualityRequirementSchema,
   TaskTypeSchema,
 } from "@/lib/validation/workload";
+import { resolveCatalogModel } from "./intake-normalization";
 
 const providerIds = getProviders().map((provider) => provider.id);
 
@@ -30,14 +31,11 @@ export const DraftWorkloadFieldNameSchema = z.enum(DRAFT_WORKLOAD_FIELDS);
  * Strict draft extraction schema returned by Gemini.
  * Allows missing/unmentioned fields to remain `null` so the model never
  * fabricates request volumes, token counts, or exact model identifiers.
+ * Also enforces provenance consistency and catalog model membership.
  */
 export const DraftWorkloadExtractionSchema = z
   .object({
-    name: z
-      .string()
-      .trim()
-      .max(MAX_WORKLOAD_NAME_LENGTH)
-      .nullable(),
+    name: z.string().trim().max(MAX_WORKLOAD_NAME_LENGTH).nullable(),
     providerId: z.enum(providerIds).nullable(),
     modelId: z.string().trim().min(1).max(100).nullable(),
     requestsPerMonth: z
@@ -71,7 +69,84 @@ export const DraftWorkloadExtractionSchema = z
     warnings: z.array(z.string().trim().max(300)).max(10),
     unsupportedModelMention: z.string().trim().max(120).nullable(),
   })
-  .strict();
+  .strict()
+  .superRefine((draft, ctx) => {
+    const supplied = new Set(draft.suppliedFields);
+    const missing = new Set(draft.missingFields);
+    const inferred = new Set(draft.inferredFields);
+
+    // 1. A field cannot be simultaneously supplied and missing.
+    for (const field of supplied) {
+      if (missing.has(field)) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["missingFields"],
+          message: `Provenance conflict: field "${field}" cannot be both supplied and missing.`,
+        });
+      }
+      if (inferred.has(field)) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["inferredFields"],
+          message: `Provenance conflict: field "${field}" cannot be both supplied and inferred.`,
+        });
+      }
+    }
+
+    // 2. A field marked missing must hold null (never an invented value).
+    for (const field of missing) {
+      if (draft[field] !== null) {
+        ctx.addIssue({
+          code: "custom",
+          path: [field],
+          message: `Provenance conflict: field "${field}" is listed in missingFields but contains a non-null value.`,
+        });
+      }
+    }
+
+    // 3. Reject unsafe integers / non-finite numeric values defensively.
+    const numericFields = [
+      "requestsPerMonth",
+      "avgInputTokens",
+      "avgOutputTokens",
+    ] as const;
+    for (const nf of numericFields) {
+      const val = draft[nf];
+      if (val !== null && (!Number.isFinite(val) || !Number.isSafeInteger(val))) {
+        ctx.addIssue({
+          code: "custom",
+          path: [nf],
+          message: `Field "${nf}" must be a safe finite integer.`,
+        });
+      }
+    }
+
+    // 4. Reject unknown models or provider/model mismatches when modelId is populated.
+    if (draft.modelId !== null) {
+      if (
+        draft.providerId !== null &&
+        !isValidProviderModelPair(draft.providerId, draft.modelId)
+      ) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["modelId"],
+          message: `Model "${draft.modelId}" does not match provider "${draft.providerId}" in the verified catalog.`,
+        });
+      } else {
+        const resolved = resolveCatalogModel({
+          providerId: draft.providerId,
+          modelInput: draft.modelId,
+        });
+        if (resolved.status !== "resolved") {
+          ctx.addIssue({
+            code: "custom",
+            path: ["modelId"],
+            message: resolved.reason,
+          });
+        }
+      }
+    }
+  });
 
 export const IntakeExtractionPayloadSchema = z
   .object({

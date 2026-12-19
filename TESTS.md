@@ -1,7 +1,7 @@
 # TokenWise — Test Suite Documentation (`TESTS.md`)
 
 **Test Runner:** Vitest `5.1.2` (`vitest.config.mts`)  
-**Current Total (Day 3 Milestone 1 — `2026-12-19`):** **9 test files, 73 passing unit/integration tests**
+**Current Total (Day 3 Milestone 2 — `2026-12-19`):** **10 test files, 81 passing unit/integration tests**
 
 ---
 
@@ -124,10 +124,21 @@ npm run test:watch
   8. Confirms `buildGeminiIntakeJsonSchema()` strips `$schema` header cleanly.
   9. Confirms `POST /api/intake` returns HTTP `503` `SERVICE_DISABLED` without invoking Gemini.
 
+### 10. [tests/intake-validation.test.ts](file:///d:/TokenWise-LLM%20Cost%20Optimizer/tests/intake-validation.test.ts) — `8` test groups (`24+` assertions, Day 3 Milestone 2 — Mocked)
+- **Purpose:** Comprehensive regression suite covering deterministic normalization, catalog resolution, provenance consistency, prompt-injection containment, and draft-to-canonical conversion without live Gemini credentials:
+  1. Unambiguous quantity shorthand parsing (`500k`, `2 million`, `1.5 million`, `60 percent`, `30%`, `1,200`) and rejection of negatives, `>100%`, ranges, approximations, and unsafe integers.
+  2. Daily (`30-day month`) and weekly (`52/12 weeks`) monthly conversions with disclosed assumptions and range limits.
+  3. Exact/case-insensitive/alias catalog model resolution, ambiguous family names (`Claude Sonnet`, `GPT`), provider/model mismatches, and unsupported models.
+  4. Valid complete drafts, incomplete drafts preserved for review, `10`-workload cap acceptance, and `11`-workload rejection.
+  5. Strict rejection of unauthorized financial fields, invalid `taskType` / `qualityRequirement`, negatives, out-of-range `%`, unsafe integers, unknown models, mismatches, and unknown providers.
+  6. Rejection of conflicting provenance (`supplied` + `missing`, or `missing` field with non-`null` value).
+  7. Mocked prompt-injection containment verifying system/user separation, rejection of injected extra fields (`apiKey`, `savingsPercent`), and rejection of markdown-wrapped JSON.
+  8. Complete draft conversion to canonical `WorkloadSchema` and strict rejection of incomplete drafts at the calculation boundary.
+
 ---
 
-## Planned Tests (Day 3 Milestones 2–5 & Days 4–5 — Not Implemented Yet)
+## Planned Tests (Day 3 Milestones 3–5 & Days 4–5 — Not Implemented Yet)
 
-- **Day 3 (Milestones 2–4):** Prompt-injection resistance, normalization rules, natural-language intake UI + manual fallback, durable per-IP rate limits, and atomic `$5/day` budget reservation/settlement tests.
+- **Day 3 (Milestones 3–4):** Natural-language intake UI + manual fallback, durable per-IP rate limits, and atomic `$5/day` budget reservation/settlement tests.
 - **Days 4–5 — Report API & Rate-Limit Tests:**
   - Report persistence, unique public slug lookup, and rate-limit/budget guard enforcement.
