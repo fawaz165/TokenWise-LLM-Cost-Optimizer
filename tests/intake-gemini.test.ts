@@ -99,6 +99,7 @@ describe("Gemini AI Intake Integration (Day 3 Milestone 1 — Mocked)", () => {
           suppliedFields: [
             "name",
             "providerId",
+            "modelId",
             "requestsPerMonth",
             "avgInputTokens",
             "avgOutputTokens",
@@ -152,7 +153,7 @@ describe("Gemini AI Intake Integration (Day 3 Milestone 1 — Mocked)", () => {
           qualityRequirement: "cheapest_that_works",
           repeatedPrefixPercent: null,
           batchEligiblePercent: null,
-          suppliedFields: ["requestsPerMonth", "providerId"],
+          suppliedFields: ["name", "requestsPerMonth", "providerId"],
           inferredFields: ["taskType", "qualityRequirement"],
           missingFields: [
             "modelId",
@@ -178,6 +179,7 @@ describe("Gemini AI Intake Integration (Day 3 Milestone 1 — Mocked)", () => {
           repeatedPrefixPercent: 40,
           batchEligiblePercent: 0,
           suppliedFields: [
+            "name",
             "requestsPerMonth",
             "avgInputTokens",
             "avgOutputTokens",

@@ -2,14 +2,19 @@ import { describe, expect, it } from "vitest";
 import {
   convertDraftToWorkload,
   convertTimeBasedVolumeToMonthly,
+  parsePercentage,
   parseQuantityShorthand,
+  parseRequestCount,
   resolveCatalogModel,
 } from "@/lib/ai/intake-normalization";
 import {
   buildIntakeSystemInstruction,
   buildIntakeUserPrompt,
 } from "@/lib/ai/intake-prompt";
-import { IntakeExtractionPayloadSchema } from "@/lib/ai/intake-schema";
+import {
+  buildGeminiIntakeJsonSchema,
+  IntakeExtractionPayloadSchema,
+} from "@/lib/ai/intake-schema";
 import { normalizeGeminiUsageMetadata, type IntakeLlmClient } from "@/lib/ai/gemini-client";
 import { extractWorkloadsFromDescription } from "@/lib/ai/intake-service";
 import type { DraftWorkloadExtraction } from "@/types/intake";
@@ -83,25 +88,41 @@ function mockClient(text: string): IntakeLlmClient {
 
 describe("AI Workload Extraction Validation, Normalization & Safeguards (Day 3 Milestone 2)", () => {
   it("parses unambiguous quantity shorthands and rejects ambiguous, negative, or unsafe values", () => {
-    expect(parseQuantityShorthand("500k")).toEqual({ ok: true, value: 500_000 });
-    expect(parseQuantityShorthand("2 million")).toEqual({
+    expect(parseRequestCount("500k")).toEqual({ ok: true, value: 500_000 });
+    expect(parseRequestCount("2 million")).toEqual({
       ok: true,
       value: 2_000_000,
     });
-    expect(parseQuantityShorthand("1.5 million")).toEqual({
+    expect(parseRequestCount("1.5 million")).toEqual({
       ok: true,
       value: 1_500_000,
     });
-    expect(parseQuantityShorthand("60 percent")).toEqual({ ok: true, value: 60 });
-    expect(parseQuantityShorthand("30%")).toEqual({ ok: true, value: 30 });
-    expect(parseQuantityShorthand("1,200")).toEqual({ ok: true, value: 1_200 });
+    expect(parseRequestCount("1,200")).toEqual({ ok: true, value: 1_200 });
+    expect(parsePercentage("60 percent")).toEqual({ ok: true, value: 60 });
+    expect(parsePercentage("30%")).toEqual({ ok: true, value: 30 });
+    expect(parseQuantityShorthand("30%", "percentage")).toEqual({
+      ok: true,
+      value: 30,
+    });
 
-    expect(parseQuantityShorthand("-500").ok).toBe(false);
-    expect(parseQuantityShorthand("150%").ok).toBe(false);
-    expect(parseQuantityShorthand("100k to 200k").ok).toBe(false);
-    expect(parseQuantityShorthand("roughly 500").ok).toBe(false);
-    expect(parseQuantityShorthand("9999999999999 billion").ok).toBe(false);
-    expect(parseQuantityShorthand("abc").ok).toBe(false);
+    // Reject cross-kind confusion
+    expect(parseRequestCount("30%").ok).toBe(false);
+    expect(parseRequestCount("60 percent").ok).toBe(false);
+    expect(parsePercentage("500k").ok).toBe(false);
+    expect(parsePercentage("50").ok).toBe(false);
+
+    // Reject malformed comma grouping
+    expect(parseRequestCount("1,2").ok).toBe(false);
+    expect(parseRequestCount("1,,000").ok).toBe(false);
+    expect(parseRequestCount("12,34").ok).toBe(false);
+    expect(parseRequestCount("1,2345").ok).toBe(false);
+
+    expect(parseRequestCount("-500").ok).toBe(false);
+    expect(parsePercentage("150%").ok).toBe(false);
+    expect(parseRequestCount("100k to 200k").ok).toBe(false);
+    expect(parseRequestCount("roughly 500").ok).toBe(false);
+    expect(parseRequestCount("9999999999999 billion").ok).toBe(false);
+    expect(parseRequestCount("abc").ok).toBe(false);
   });
 
   it("converts daily and weekly volumes to monthly with explicit assumptions", () => {
@@ -121,8 +142,21 @@ describe("AI Workload Extraction Validation, Normalization & Safeguards (Day 3 M
       expect(weekly.assumption).toContain("52/12");
     }
 
+    const fractionalWeekly = convertTimeBasedVolumeToMonthly(10, "week");
+    expect(fractionalWeekly.ok).toBe(true);
+    if (fractionalWeekly.ok) {
+      expect(fractionalWeekly.requestsPerMonth).toBe(43);
+      expect(fractionalWeekly.assumption).toContain("Math.round");
+    }
+
     expect(convertTimeBasedVolumeToMonthly(-10, "day").ok).toBe(false);
     expect(convertTimeBasedVolumeToMonthly(100_000_000, "day").ok).toBe(false);
+    expect(
+      convertTimeBasedVolumeToMonthly(Number.MAX_SAFE_INTEGER, "day").ok,
+    ).toBe(false);
+    expect(
+      convertTimeBasedVolumeToMonthly(Number.MAX_SAFE_INTEGER, "week").ok,
+    ).toBe(false);
   });
 
   it("resolves exact IDs, case-insensitive names, unambiguous aliases, ambiguity, mismatches, and unsupported models", () => {
@@ -252,7 +286,7 @@ describe("AI Workload Extraction Validation, Normalization & Safeguards (Day 3 M
     ).toBe(false);
   });
 
-  it("rejects conflicting provenance (both supplied & missing, or missing field with non-null value)", () => {
+  it("rejects conflicting provenance, duplicates, missing null metadata, and unattributed populated values", () => {
     const bothSuppliedAndMissing = IntakeExtractionPayloadSchema.safeParse({
       summary: "Bad provenance.",
       workloads: [
@@ -265,6 +299,53 @@ describe("AI Workload Extraction Validation, Normalization & Safeguards (Day 3 M
     });
     expect(bothSuppliedAndMissing.success).toBe(false);
 
+    const bothInferredAndMissing = IntakeExtractionPayloadSchema.safeParse({
+      summary: "Inferred and missing overlap.",
+      workloads: [
+        makeCompleteDraft({
+          avgInputTokens: null,
+          suppliedFields: [
+            "name",
+            "providerId",
+            "modelId",
+            "requestsPerMonth",
+            "avgOutputTokens",
+            "taskType",
+            "qualityRequirement",
+            "repeatedPrefixPercent",
+            "batchEligiblePercent",
+          ],
+          inferredFields: ["avgInputTokens"],
+          missingFields: ["avgInputTokens"],
+        }),
+      ],
+      globalWarnings: [],
+    });
+    expect(bothInferredAndMissing.success).toBe(false);
+
+    const duplicateProvenance = IntakeExtractionPayloadSchema.safeParse({
+      summary: "Duplicate provenance entry.",
+      workloads: [
+        makeCompleteDraft({
+          suppliedFields: [
+            "name",
+            "name",
+            "providerId",
+            "modelId",
+            "requestsPerMonth",
+            "avgInputTokens",
+            "avgOutputTokens",
+            "taskType",
+            "qualityRequirement",
+            "repeatedPrefixPercent",
+            "batchEligiblePercent",
+          ],
+        }),
+      ],
+      globalWarnings: [],
+    });
+    expect(duplicateProvenance.success).toBe(false);
+
     const missingWithValue = IntakeExtractionPayloadSchema.safeParse({
       summary: "Missing field holds value.",
       workloads: [
@@ -276,6 +357,79 @@ describe("AI Workload Extraction Validation, Normalization & Safeguards (Day 3 M
       globalWarnings: [],
     });
     expect(missingWithValue.success).toBe(false);
+
+    const nullWithoutMissingMetadata = IntakeExtractionPayloadSchema.safeParse({
+      summary: "Null field omitted from missingFields.",
+      workloads: [
+        makeCompleteDraft({
+          avgOutputTokens: null,
+          suppliedFields: [
+            "name",
+            "providerId",
+            "modelId",
+            "requestsPerMonth",
+            "avgInputTokens",
+            "taskType",
+            "qualityRequirement",
+            "repeatedPrefixPercent",
+            "batchEligiblePercent",
+          ],
+          missingFields: [],
+        }),
+      ],
+      globalWarnings: [],
+    });
+    expect(nullWithoutMissingMetadata.success).toBe(false);
+
+    const populatedWithoutProvenance = IntakeExtractionPayloadSchema.safeParse({
+      summary: "Populated field omitted from supplied/inferred.",
+      workloads: [
+        makeCompleteDraft({
+          suppliedFields: [
+            "name",
+            "providerId",
+            "requestsPerMonth",
+            "avgInputTokens",
+            "avgOutputTokens",
+            "taskType",
+            "qualityRequirement",
+            "repeatedPrefixPercent",
+            "batchEligiblePercent",
+          ],
+        }),
+      ],
+      globalWarnings: [],
+    });
+    expect(populatedWithoutProvenance.success).toBe(false);
+  });
+
+  it("normalizes unambiguous model aliases through extractWorkloadsFromDescription and still generates Gemini JSON Schema", async () => {
+    const res = await extractWorkloadsFromDescription({
+      description: "Support chat using Claude Sonnet 5.5",
+      client: mockClient(
+        JSON.stringify({
+          summary: "Alias normalized.",
+          workloads: [
+            makeCompleteDraft({
+              providerId: "anthropic",
+              modelId: "Claude Sonnet 5.5",
+            }),
+          ],
+          globalWarnings: [],
+        }),
+      ),
+      config: TEST_CONFIG,
+    });
+    expect(res.ok).toBe(true);
+    if (res.ok) {
+      expect(res.data.workloads[0]?.providerId).toBe("anthropic");
+      expect(res.data.workloads[0]?.modelId).toBe("claude-sonnet-5-5");
+    }
+
+    const schema = buildGeminiIntakeJsonSchema();
+    expect(schema.$schema).toBeUndefined();
+    expect(schema.type).toBe("object");
+    expect(schema.properties).toBeDefined();
   });
 
   it("separates system prompt from untrusted user text and blocks unauthorized fields in mocked prompt-injection tests", async () => {

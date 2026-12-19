@@ -75,7 +75,30 @@ export const DraftWorkloadExtractionSchema = z
     const missing = new Set(draft.missingFields);
     const inferred = new Set(draft.inferredFields);
 
-    // 1. A field cannot be simultaneously supplied and missing.
+    // 0. Reject duplicate provenance field names inside any provenance list.
+    if (supplied.size !== draft.suppliedFields.length) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["suppliedFields"],
+        message: "Provenance error: suppliedFields contains duplicate entries.",
+      });
+    }
+    if (inferred.size !== draft.inferredFields.length) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["inferredFields"],
+        message: "Provenance error: inferredFields contains duplicate entries.",
+      });
+    }
+    if (missing.size !== draft.missingFields.length) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["missingFields"],
+        message: "Provenance error: missingFields contains duplicate entries.",
+      });
+    }
+
+    // 1. Pairwise disjointness: supplied, inferred, and missing cannot overlap.
     for (const field of supplied) {
       if (missing.has(field)) {
         ctx.addIssue({
@@ -92,15 +115,43 @@ export const DraftWorkloadExtractionSchema = z
         });
       }
     }
-
-    // 2. A field marked missing must hold null (never an invented value).
-    for (const field of missing) {
-      if (draft[field] !== null) {
+    for (const field of inferred) {
+      if (missing.has(field)) {
         ctx.addIssue({
           code: "custom",
-          path: [field],
-          message: `Provenance conflict: field "${field}" is listed in missingFields but contains a non-null value.`,
+          path: ["missingFields"],
+          message: `Provenance conflict: field "${field}" cannot be both inferred and missing.`,
         });
+      }
+    }
+
+    // 2. Null values must be listed in missingFields, and populated values
+    // must be recorded in either suppliedFields or inferredFields.
+    for (const field of DRAFT_WORKLOAD_FIELDS) {
+      const value = draft[field];
+      if (value === null) {
+        if (!missing.has(field)) {
+          ctx.addIssue({
+            code: "custom",
+            path: ["missingFields"],
+            message: `Provenance mismatch: field "${field}" is null and must be listed in missingFields.`,
+          });
+        }
+      } else {
+        if (missing.has(field)) {
+          ctx.addIssue({
+            code: "custom",
+            path: [field],
+            message: `Provenance conflict: field "${field}" is listed in missingFields but contains a non-null value.`,
+          });
+        }
+        if (!supplied.has(field) && !inferred.has(field)) {
+          ctx.addIssue({
+            code: "custom",
+            path: [field],
+            message: `Provenance mismatch: populated field "${field}" must be listed in suppliedFields or inferredFields.`,
+          });
+        }
       }
     }
 

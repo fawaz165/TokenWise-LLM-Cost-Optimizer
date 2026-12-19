@@ -111,23 +111,79 @@ const AMBIGUOUS_FAMILY_NAMES = new Set([
 ]);
 
 /**
- * Parses unambiguous quantity shorthands such as "500k", "2 million", "1.5m",
- * "1,200", "60 percent", or "30%". Rejects negatives, unsafe integers, and
- * ambiguous ranges/expressions.
+ * Checks that any commas in a numeric literal strictly follow thousands
+ * grouping (e.g., `1,200` or `12,345,678.5`). Rejects malformed groupings such
+ * as `1,2`, `1,,000`, `12,34`, or `1,2345`.
  */
-export function parseQuantityShorthand(raw: string): QuantityParseResult {
-  const cleaned = raw.trim().toLowerCase().replace(/,/g, "");
+function hasValidCommaGrouping(numericText: string): boolean {
+  if (!numericText.includes(",")) {
+    return true;
+  }
+  const intPart = numericText.split(".")[0] ?? "";
+  return /^\d{1,3}(?:,\d{3})+$/.test(intPart);
+}
+
+/**
+ * Parses an unambiguous percentage literal (e.g., "60 percent", "30%", "12.5%").
+ * Rejects request-count suffixes (k/m/b/thousand/million/billion), negatives,
+ * malformed comma grouping, and values outside 0..100.
+ */
+export function parsePercentage(raw: string): QuantityParseResult {
+  const cleaned = raw.trim().toLowerCase();
   if (!cleaned) {
-    return { ok: false, reason: "Quantity is empty." };
+    return { ok: false, reason: "Percentage is empty." };
   }
   if (cleaned.startsWith("-")) {
-    return { ok: false, reason: "Negative quantities are not allowed." };
+    return { ok: false, reason: "Negative percentages are not allowed." };
   }
-
-  // Range / approximation words that should not be guessed silently
   if (
     /\b(or|to|between|several|many|few|roughly)\b/.test(cleaned) ||
-    /^\d+\s*-\s*\d+$/.test(cleaned)
+    /^\d+\s*-\s*\d+/.test(cleaned)
+  ) {
+    return {
+      ok: false,
+      reason: `Ambiguous percentage expression "${raw.trim()}" requires user confirmation.`,
+    };
+  }
+  const pctMatch = /^(\d+(?:\.\d+)?)\s*(?:%|percent)$/.exec(cleaned);
+  if (!pctMatch) {
+    return {
+      ok: false,
+      reason: `Percentage "${raw.trim()}" must include "%" or "percent" and cannot be a request count.`,
+    };
+  }
+  const val = Number(pctMatch[1]);
+  if (!Number.isFinite(val) || val < 0 || val > 100) {
+    return {
+      ok: false,
+      reason: `Percentage "${raw.trim()}" must be between 0 and 100.`,
+    };
+  }
+  return { ok: true, value: val };
+}
+
+/**
+ * Parses an unambiguous non-negative count shorthand (e.g., "500k",
+ * "2 million", "1.5m", "1,200"). Rejects percentage literals, malformed comma
+ * grouping, negatives, ambiguous ranges, and unsafe integers.
+ */
+export function parseRequestCount(raw: string): QuantityParseResult {
+  const trimmed = raw.trim().toLowerCase();
+  if (!trimmed) {
+    return { ok: false, reason: "Quantity is empty." };
+  }
+  if (trimmed.startsWith("-")) {
+    return { ok: false, reason: "Negative quantities are not allowed." };
+  }
+  if (trimmed.includes("%") || /\bpercent\b/.test(trimmed)) {
+    return {
+      ok: false,
+      reason: `Percentage "${raw.trim()}" cannot be interpreted as a request or token count.`,
+    };
+  }
+  if (
+    /\b(or|to|between|several|many|few|roughly)\b/.test(trimmed) ||
+    /^\d[\d,]*\s*-\s*\d/.test(trimmed)
   ) {
     return {
       ok: false,
@@ -135,20 +191,8 @@ export function parseQuantityShorthand(raw: string): QuantityParseResult {
     };
   }
 
-  const pctMatch = /^(\d+(?:\.\d+)?)\s*(?:%|percent)$/.exec(cleaned);
-  if (pctMatch) {
-    const val = Number(pctMatch[1]);
-    if (!Number.isFinite(val) || val < 0 || val > 100) {
-      return {
-        ok: false,
-        reason: `Percentage "${raw.trim()}" must be between 0 and 100.`,
-      };
-    }
-    return { ok: true, value: val };
-  }
-
   const numMatch =
-    /^(\d+(?:\.\d+)?)\s*(k|thousand|m|million|b|billion)?$/.exec(cleaned);
+    /^([\d,]+(?:\.\d+)?)\s*(k|thousand|m|million|b|billion)?$/.exec(trimmed);
   if (!numMatch) {
     return {
       ok: false,
@@ -156,7 +200,22 @@ export function parseQuantityShorthand(raw: string): QuantityParseResult {
     };
   }
 
-  const base = Number(numMatch[1]);
+  const rawNumber = numMatch[1]!;
+  if (!hasValidCommaGrouping(rawNumber)) {
+    return {
+      ok: false,
+      reason: `Malformed comma grouping in "${raw.trim()}".`,
+    };
+  }
+
+  const base = Number(rawNumber.replace(/,/g, ""));
+  if (!Number.isFinite(base)) {
+    return {
+      ok: false,
+      reason: `Quantity "${raw.trim()}" is not a finite number.`,
+    };
+  }
+
   const suffix = numMatch[2];
   let multiplier = 1;
   if (suffix === "k" || suffix === "thousand") {
@@ -178,8 +237,22 @@ export function parseQuantityShorthand(raw: string): QuantityParseResult {
 }
 
 /**
- * Converts daily or weekly request volumes to monthly volumes with explicit
- * disclosed assumptions. Rejects negative, unsafe, or out-of-range counts.
+ * Parses unambiguous quantity shorthands for an explicit target kind
+ * (`"count"` or `"percentage"`). Defaults to `"count"` so percentages can
+ * never silently be interpreted as request/token counts.
+ */
+export function parseQuantityShorthand(
+  raw: string,
+  kind: "count" | "percentage" = "count",
+): QuantityParseResult {
+  return kind === "percentage" ? parsePercentage(raw) : parseRequestCount(raw);
+}
+
+/**
+ * Converts daily or weekly request volumes to monthly integer volumes with
+ * explicit disclosed assumptions. Uses `Math.round` (half-away-from-zero for
+ * positive values) for fractional monthly estimates and checks overflow before
+ * multiplication. Rejects negative, unsafe, or out-of-range counts.
  */
 export function convertTimeBasedVolumeToMonthly(
   amount: number,
@@ -199,14 +272,30 @@ export function convertTimeBasedVolumeToMonthly(
   if (period === "month") {
     monthly = amount;
   } else if (period === "day") {
-    monthly = Math.round(amount * 30);
-    assumption =
-      "Converted from daily volume using a 30-day month assumption.";
+    if (amount > Math.floor(Number.MAX_SAFE_INTEGER / 30)) {
+      return {
+        ok: false,
+        reason: "Daily volume overflows safe integer arithmetic when converted to monthly.",
+      };
+    }
+    const exact = amount * 30;
+    monthly = Math.round(exact);
+    assumption = Number.isInteger(exact)
+      ? "Converted from daily volume using a 30-day month assumption."
+      : "Converted from daily volume using a 30-day month assumption, rounded to the nearest integer (Math.round).";
     isEstimated = true;
   } else {
-    monthly = Math.round((amount * 52) / 12);
-    assumption =
-      "Converted from weekly volume using a 52/12 weeks-per-month assumption.";
+    if (amount > Math.floor(Number.MAX_SAFE_INTEGER / 52)) {
+      return {
+        ok: false,
+        reason: "Weekly volume overflows safe integer arithmetic when converted to monthly.",
+      };
+    }
+    const exact = (amount * 52) / 12;
+    monthly = Math.round(exact);
+    assumption = Number.isInteger(exact)
+      ? "Converted from weekly volume using a 52/12 weeks-per-month assumption."
+      : "Converted from weekly volume using a 52/12 weeks-per-month assumption, rounded to the nearest integer (Math.round).";
     isEstimated = true;
   }
 
@@ -301,6 +390,54 @@ export function resolveCatalogModel(params: {
     status: "unsupported",
     unsupportedModelMention: rawInput,
     reason: `Model "${rawInput}" is not in TokenWise's verified 21-model pricing catalog.`,
+  };
+}
+
+/**
+ * Normalizes unambiguous model references (exact case-insensitive IDs, display
+ * names, or explicit allowlisted aliases) in a decoded JSON payload prior to
+ * strict Zod schema validation. Never masks provenance conflicts, unknown
+ * properties, or unsupported/ambiguous model mentions.
+ */
+export function normalizeDecodedIntakePayload(decoded: unknown): unknown {
+  if (typeof decoded !== "object" || decoded === null || Array.isArray(decoded)) {
+    return decoded;
+  }
+  const record = decoded as Record<string, unknown>;
+  if (!Array.isArray(record.workloads)) {
+    return decoded;
+  }
+
+  const normalizedWorkloads = record.workloads.map((item) => {
+    if (typeof item !== "object" || item === null || Array.isArray(item)) {
+      return item;
+    }
+    const draft = item as Record<string, unknown>;
+    if (typeof draft.modelId !== "string") {
+      return item;
+    }
+
+    const providerHint =
+      typeof draft.providerId === "string"
+        ? (draft.providerId as ProviderId)
+        : null;
+    const resolved = resolveCatalogModel({
+      providerId: providerHint,
+      modelInput: draft.modelId,
+    });
+    if (resolved.status === "resolved") {
+      return {
+        ...draft,
+        providerId: resolved.providerId,
+        modelId: resolved.modelId,
+      };
+    }
+    return item;
+  });
+
+  return {
+    ...record,
+    workloads: normalizedWorkloads,
   };
 }
 

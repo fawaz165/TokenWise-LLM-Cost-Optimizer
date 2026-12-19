@@ -5,6 +5,7 @@ import {
   createGeminiIntakeClient,
   type IntakeLlmClient,
 } from "./gemini-client";
+import { normalizeDecodedIntakePayload } from "./intake-normalization";
 import {
   IntakeExtractionPayloadSchema,
   IntakeRequestSchema,
@@ -77,8 +78,9 @@ export async function extractWorkloadsFromDescription(
       };
     }
 
+    const normalizedJson = normalizeDecodedIntakePayload(decodedJson);
     const validatedPayload =
-      IntakeExtractionPayloadSchema.safeParse(decodedJson);
+      IntakeExtractionPayloadSchema.safeParse(normalizedJson);
     if (!validatedPayload.success) {
       return {
         ok: false,
