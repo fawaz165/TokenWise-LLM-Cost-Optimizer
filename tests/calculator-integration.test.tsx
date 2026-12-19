@@ -224,5 +224,43 @@ describe("Calculator Integration & Landing Preview (Day 2 Milestone 4)", () => {
     );
     expect(html).toContain(engineRes.data.primaryTargetDisplayName);
     expect(html).toContain("Reproduce in calculator");
+    expect(html).not.toContain("`");
+  });
+
+  it("uses container-responsive KPI grid and renders million/billion USD values cleanly without truncation", () => {
+    const hugeRes = runCalculatorAnalysis([
+      {
+        id: "huge-kpi-check",
+        providerId: "openai",
+        modelId: "gpt-6.3-astra",
+        requestsPerMonth: 100_000_000,
+        avgInputTokens: 20_000,
+        avgOutputTokens: 5_000,
+        taskType: "code_generation",
+        qualityRequirement: "must_stay_frontier",
+        repeatedPrefixPercent: 50,
+        batchEligiblePercent: 100,
+      },
+    ]);
+    expect(hugeRes.ok).toBe(true);
+    if (!hugeRes.ok) return;
+
+    const html = renderToStaticMarkup(
+      <OptimizationResultsPanel
+        result={hugeRes.data.optimization}
+        assumptions={DEFAULT_CALCULATOR_ASSUMPTIONS}
+        onAssumptionsChange={() => {}}
+        onEditWorkloads={() => {}}
+      />,
+    );
+    expect(html).toContain("@container");
+    expect(html).toContain("@md:grid-cols-2");
+    expect(html).toContain("@5xl:grid-cols-4");
+    expect(html).toContain(
+      formatPicoUsdForDisplay(hugeRes.data.optimization.baselineMonthlyCostPicoUsd),
+    );
+    expect(html).toContain(
+      formatPicoUsdForDisplay(hugeRes.data.optimization.annualSavingsPicoUsd),
+    );
   });
 });

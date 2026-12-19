@@ -120,25 +120,25 @@ export function WorkloadResultCard({
       )}
 
       <dl className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
-        <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3.5">
+        <div className="min-w-0 rounded-xl border border-slate-200 bg-slate-50/70 p-3.5">
           <dt className="text-xs font-medium text-slate-500">
             Current monthly cost
           </dt>
-          <dd className="mt-1 text-lg font-semibold tabular-nums text-slate-900">
+          <dd className="mt-1 wrap-anywhere text-base font-semibold tabular-nums text-slate-900 sm:text-lg">
             {formatPicoUsdForDisplay(workload.baselineMonthlyCostPicoUsd)}
           </dd>
         </div>
-        <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3.5">
+        <div className="min-w-0 rounded-xl border border-slate-200 bg-slate-50/70 p-3.5">
           <dt className="text-xs font-medium text-slate-500">
             Optimized monthly cost
           </dt>
-          <dd className="mt-1 text-lg font-semibold tabular-nums text-slate-900">
+          <dd className="mt-1 wrap-anywhere text-base font-semibold tabular-nums text-slate-900 sm:text-lg">
             {formatPicoUsdForDisplay(workload.optimizedMonthlyCostPicoUsd)}
           </dd>
         </div>
-        <div className="rounded-xl border border-teal-200 bg-teal-50/70 p-3.5">
+        <div className="min-w-0 rounded-xl border border-teal-200 bg-teal-50/70 p-3.5">
           <dt className="text-xs font-medium text-teal-800">Monthly savings</dt>
-          <dd className="mt-1 flex items-baseline gap-2 text-lg font-semibold tabular-nums text-teal-900">
+          <dd className="mt-1 flex flex-wrap items-baseline gap-2 wrap-anywhere text-base font-semibold tabular-nums text-teal-900 sm:text-lg">
             <span>{formatPicoUsdForDisplay(workload.monthlySavingsPicoUsd)}</span>
             <span className="text-xs font-medium text-teal-700">
               ({workload.savingsPercentage.toFixed(1)}%)

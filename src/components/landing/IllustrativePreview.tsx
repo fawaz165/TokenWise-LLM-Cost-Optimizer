@@ -67,7 +67,10 @@ export function IllustrativePreview() {
               Illustrative Input Workload
             </div>
             <p className="mt-2 text-base font-semibold text-slate-900">
-              Support Ticket Triage (`{sampleWorkload.id}`)
+              Support Ticket Triage{" "}
+              <code className="font-mono text-xs font-normal text-slate-600">
+                ({sampleWorkload.id})
+              </code>
             </p>
             <dl className="mt-4 space-y-2 text-sm">
               <div className="flex justify-between gap-4">

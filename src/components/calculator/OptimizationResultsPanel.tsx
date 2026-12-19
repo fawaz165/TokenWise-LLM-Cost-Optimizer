@@ -374,49 +374,51 @@ export function OptimizationResultsPanel({
           </div>
         ) : (
           <>
-            {/* 4 Primary KPI Cards */}
-            <dl className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-              <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-4">
-                <dt className="text-xs font-medium uppercase tracking-wider text-slate-500">
-                  Current monthly cost
-                </dt>
-                <dd className="mt-1.5 text-xl font-semibold tabular-nums text-slate-900 sm:text-2xl">
-                  {formatPicoUsdForDisplay(result.baselineMonthlyCostPicoUsd)}
-                </dd>
-              </div>
+            {/* 4 Primary KPI Cards (container-responsive so narrow columns never overflow) */}
+            <div className="@container mt-6">
+              <dl className="grid grid-cols-1 gap-4 @md:grid-cols-2 @5xl:grid-cols-4">
+                <div className="min-w-0 rounded-xl border border-slate-200 bg-slate-50/70 p-4">
+                  <dt className="text-xs font-medium uppercase tracking-wider text-slate-500">
+                    Current monthly cost
+                  </dt>
+                  <dd className="mt-1.5 wrap-anywhere text-lg font-semibold leading-tight tabular-nums text-slate-900 sm:text-xl">
+                    {formatPicoUsdForDisplay(result.baselineMonthlyCostPicoUsd)}
+                  </dd>
+                </div>
 
-              <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-4">
-                <dt className="text-xs font-medium uppercase tracking-wider text-slate-500">
-                  Optimized monthly cost
-                </dt>
-                <dd className="mt-1.5 text-xl font-semibold tabular-nums text-slate-900 sm:text-2xl">
-                  {formatPicoUsdForDisplay(result.optimizedMonthlyCostPicoUsd)}
-                </dd>
-              </div>
+                <div className="min-w-0 rounded-xl border border-slate-200 bg-slate-50/70 p-4">
+                  <dt className="text-xs font-medium uppercase tracking-wider text-slate-500">
+                    Optimized monthly cost
+                  </dt>
+                  <dd className="mt-1.5 wrap-anywhere text-lg font-semibold leading-tight tabular-nums text-slate-900 sm:text-xl">
+                    {formatPicoUsdForDisplay(result.optimizedMonthlyCostPicoUsd)}
+                  </dd>
+                </div>
 
-              <div className="rounded-xl border border-teal-200 bg-teal-50/70 p-4">
-                <dt className="text-xs font-medium uppercase tracking-wider text-teal-800">
-                  Estimated monthly savings
-                </dt>
-                <dd className="mt-1.5 flex flex-wrap items-baseline gap-2 text-xl font-semibold tabular-nums text-teal-900 sm:text-2xl">
-                  <span>
-                    {formatPicoUsdForDisplay(result.monthlySavingsPicoUsd)}
-                  </span>
-                  <Badge variant="teal">
-                    {result.savingsPercentage.toFixed(1)}%
-                  </Badge>
-                </dd>
-              </div>
+                <div className="min-w-0 rounded-xl border border-teal-200 bg-teal-50/70 p-4">
+                  <dt className="text-xs font-medium uppercase tracking-wider text-teal-800">
+                    Estimated monthly savings
+                  </dt>
+                  <dd className="mt-1.5 flex flex-wrap items-baseline gap-2 wrap-anywhere text-lg font-semibold leading-tight tabular-nums text-teal-900 sm:text-xl">
+                    <span>
+                      {formatPicoUsdForDisplay(result.monthlySavingsPicoUsd)}
+                    </span>
+                    <Badge variant="teal">
+                      {result.savingsPercentage.toFixed(1)}%
+                    </Badge>
+                  </dd>
+                </div>
 
-              <div className="rounded-xl border border-teal-200 bg-teal-50/70 p-4">
-                <dt className="text-xs font-medium uppercase tracking-wider text-teal-800">
-                  Estimated annual savings
-                </dt>
-                <dd className="mt-1.5 text-xl font-semibold tabular-nums text-teal-900 sm:text-2xl">
-                  {formatPicoUsdForDisplay(result.annualSavingsPicoUsd)}
-                </dd>
-              </div>
-            </dl>
+                <div className="min-w-0 rounded-xl border border-teal-200 bg-teal-50/70 p-4">
+                  <dt className="text-xs font-medium uppercase tracking-wider text-teal-800">
+                    Estimated annual savings
+                  </dt>
+                  <dd className="mt-1.5 wrap-anywhere text-lg font-semibold leading-tight tabular-nums text-teal-900 sm:text-xl">
+                    {formatPicoUsdForDisplay(result.annualSavingsPicoUsd)}
+                  </dd>
+                </div>
+              </dl>
+            </div>
 
             {isZeroSavings && (
               <div className="mt-5 flex items-start gap-3 rounded-xl border border-slate-200 bg-slate-50 p-4 text-xs leading-relaxed text-slate-700">
@@ -444,16 +446,16 @@ export function OptimizationResultsPanel({
                 </span>
               </div>
 
-              <dl className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+              <dl className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
                 {strategyRows.map((row) => (
                   <div
                     key={row.id}
-                    className="rounded-lg border border-slate-200 bg-white p-3"
+                    className="min-w-0 rounded-lg border border-slate-200 bg-white p-3"
                   >
                     <dt className="text-xs font-medium text-slate-600">
                       {row.label}
                     </dt>
-                    <dd className="mt-1 text-base font-semibold tabular-nums text-slate-900">
+                    <dd className="mt-1 wrap-anywhere text-base font-semibold tabular-nums text-slate-900">
                       {formatPicoUsdForDisplay(row.value)}
                     </dd>
                     <p className="mt-0.5 text-[11px] text-slate-500">
