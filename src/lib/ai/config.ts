@@ -11,7 +11,7 @@ export const DEFAULT_INTAKE_DAILY_BUDGET_USD = 5;
 
 const IntakeEnvSchema = z.object({
   GEMINI_API_KEY: z.string().trim().min(1, "GEMINI_API_KEY is required."),
-  GEMINI_MODEL: z.string().trim().min(1).default(DEFAULT_GEMINI_MODEL),
+  GEMINI_MODEL: z.literal(DEFAULT_GEMINI_MODEL).default(DEFAULT_GEMINI_MODEL),
   INTAKE_TIMEOUT_MS: z.coerce
     .number()
     .int()
@@ -46,7 +46,7 @@ const IntakeEnvSchema = z.object({
     .number()
     .finite()
     .positive()
-    .max(100)
+    .max(5)
     .default(DEFAULT_INTAKE_DAILY_BUDGET_USD),
 });
 
@@ -79,7 +79,7 @@ export function loadIntakeConfig(
 
   const parsed = IntakeEnvSchema.safeParse({
     GEMINI_API_KEY: apiKey,
-    GEMINI_MODEL: env.GEMINI_MODEL || undefined,
+    GEMINI_MODEL: env.GEMINI_MODEL,
     INTAKE_TIMEOUT_MS: env.INTAKE_TIMEOUT_MS || undefined,
     INTAKE_MAX_INPUT_CHARS: env.INTAKE_MAX_INPUT_CHARS || undefined,
     INTAKE_MAX_OUTPUT_TOKENS: env.INTAKE_MAX_OUTPUT_TOKENS || undefined,

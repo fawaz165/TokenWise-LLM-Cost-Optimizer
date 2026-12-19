@@ -8,7 +8,7 @@
 -- No raw workload descriptions, raw IP addresses, API keys, or prompts stored.
 -- =============================================================================
 
-create extension if not exists pgcrypto;
+begin;
 
 -- 1. Persistent per-IP fixed-window rate limits
 create table if not exists public.intake_rate_limits (
@@ -28,7 +28,7 @@ create table if not exists public.llm_daily_budget (
   reserved_pico_usd bigint not null default 0 check (reserved_pico_usd >= 0),
   settled_pico_usd bigint not null default 0 check (settled_pico_usd >= 0),
   halted boolean not null default false,
-  updated_at timestamptz not null default timezone('utc', now())
+  updated_at timestamptz not null default clock_timestamp()
 );
 
 -- 3. Per-request reservation & settlement audit trail (zero prompt/IP data)
@@ -39,7 +39,7 @@ create table if not exists public.llm_usage_events (
   actual_pico_usd bigint check (actual_pico_usd is null or actual_pico_usd >= 0),
   status text not null check (status in ('reserved', 'settled', 'retained', 'overrun_halted')),
   model_id text not null,
-  created_at timestamptz not null default timezone('utc', now()),
+  created_at timestamptz not null default clock_timestamp(),
   settled_at timestamptz
 );
 
@@ -69,10 +69,16 @@ revoke all on table public.llm_daily_budget from public, anon, authenticated;
 revoke all on table public.llm_usage_events from public, anon, authenticated;
 revoke all on table public.llm_budget_guard from public, anon, authenticated;
 
-grant all on table public.intake_rate_limits to service_role;
-grant all on table public.llm_daily_budget to service_role;
-grant all on table public.llm_usage_events to service_role;
-grant all on table public.llm_budget_guard to service_role;
+revoke all on table public.intake_rate_limits, public.llm_daily_budget,
+  public.llm_usage_events, public.llm_budget_guard from service_role;
+
+-- Preserve any previous safety halt when applying over an earlier revision.
+update public.llm_budget_guard
+set global_halted = true, halt_reason = 'prior_overrun', halted_at = clock_timestamp()
+where id = 1 and not global_halted and (
+  exists (select 1 from public.llm_daily_budget where halted)
+  or exists (select 1 from public.llm_usage_events where status = 'overrun_halted')
+);
 
 -- =============================================================================
 -- Atomic RPC 1: Fixed-window UTC per-client rate limiter
@@ -90,20 +96,20 @@ returns table (
 )
 language plpgsql
 security definer
-set search_path = public, pg_temp
+set search_path = ''
 as $$
 declare
-  v_now timestamptz := timezone('utc', now());
+  v_now timestamptz := clock_timestamp();
   v_epoch bigint := floor(extract(epoch from v_now))::bigint;
   v_window_epoch bigint;
   v_window_start timestamptz;
   v_expires_at timestamptz;
   v_count integer;
 begin
-  if p_client_key is null or length(trim(p_client_key)) = 0 then
-    raise exception 'client_key must be non-empty';
+  if p_client_key is null or p_client_key !~ '^[0-9a-f]{64}$' then
+    raise exception 'client_key must be a digest';
   end if;
-  if p_limit is null or p_limit < 1 or p_window_seconds is null or p_window_seconds < 1 then
+  if p_limit is null or p_limit not between 1 and 60 or p_window_seconds is null or p_window_seconds not between 10 and 3600 then
     raise exception 'limit and window_seconds must be positive integers';
   end if;
 
@@ -116,8 +122,9 @@ begin
   where ctid in (
     select ctid
     from public.intake_rate_limits
-    where expires_at < v_now
-    limit 100
+    where expires_at <= v_now
+    order by expires_at
+    limit 100 for update skip locked
   );
 
   insert into public.intake_rate_limits (client_key, window_start, request_count, expires_at)
@@ -160,7 +167,7 @@ returns table (
 )
 language plpgsql
 security definer
-set search_path = public, pg_temp
+set search_path = ''
 as $$
 declare
   v_hard_ceiling bigint := 5000000000000; -- $5.00 in pico_usd
@@ -170,23 +177,27 @@ begin
   if p_request_id is null or p_budget_date is null or p_model_id is null then
     raise exception 'request_id, budget_date, and model_id are required';
   end if;
-  if p_reserve_pico_usd is null or p_reserve_pico_usd < 0 then
-    raise exception 'reserve_pico_usd must be non-negative';
+  if p_reserve_pico_usd is null or p_reserve_pico_usd not between 1 and v_hard_ceiling then
+    raise exception 'reserve_pico_usd outside permitted range';
   end if;
   if p_cap_pico_usd is null or p_cap_pico_usd <= 0 or p_cap_pico_usd > v_hard_ceiling then
     raise exception 'cap_pico_usd must be between 1 and 5000000000000 ($5.00)';
   end if;
 
   -- Check persistent global safety halt FIRST (cannot be bypassed by UTC rollover)
-  insert into public.llm_budget_guard (id, global_halted)
-  values (1, false)
-  on conflict (id) do nothing;
-
   select *
   into v_guard
   from public.llm_budget_guard
   where id = 1
   for update;
+
+  if not found then
+    raise exception 'missing budget guard';
+  end if;
+  if p_budget_date <> (clock_timestamp() at time zone 'UTC')::date
+     or p_model_id <> 'gemini-3.5-flash-lite' then
+    raise exception 'invalid UTC date or model';
+  end if;
 
   -- Ensure date row exists and lock it exclusively for atomic check-and-reserve
   insert into public.llm_daily_budget (budget_date, reserved_pico_usd, settled_pico_usd, halted)
@@ -254,7 +265,7 @@ begin
   update public.llm_daily_budget
   set
     reserved_pico_usd = reserved_pico_usd + p_reserve_pico_usd,
-    updated_at = timezone('utc', now())
+    updated_at = clock_timestamp()
   where budget_date = p_budget_date
   returning * into v_budget;
 
@@ -288,7 +299,7 @@ returns table (
 )
 language plpgsql
 security definer
-set search_path = public, pg_temp
+set search_path = ''
 as $$
 declare
   v_event public.llm_usage_events%rowtype;
@@ -297,7 +308,12 @@ declare
   v_final_status text;
   v_overrun boolean := false;
 begin
-  if p_outcome not in ('settled', 'retained') then
+  -- Always take the global lock first, including on overrun.
+  perform 1 from public.llm_budget_guard where id = 1 for update;
+  if not found then
+    raise exception 'missing budget guard';
+  end if;
+  if p_outcome is null or p_outcome not in ('settled', 'retained') then
     raise exception 'outcome must be settled or retained';
   end if;
 
@@ -329,30 +345,23 @@ begin
     return;
   end if;
 
-  if p_outcome = 'retained' then
+  if p_outcome = 'retained' and p_actual_pico_usd is null then
     v_final_actual := v_event.reserved_pico_usd;
     v_final_status := 'retained';
+  elsif p_outcome = 'settled' and p_actual_pico_usd >= 0 then
+    v_final_actual := p_actual_pico_usd;
+    v_overrun := v_final_actual > v_event.reserved_pico_usd;
+    v_final_status := case when v_overrun then 'overrun_halted' else 'settled' end;
   else
-    if p_actual_pico_usd is null or p_actual_pico_usd < 0 then
-      v_final_actual := v_event.reserved_pico_usd;
-      v_final_status := 'retained';
-    else
-      v_final_actual := p_actual_pico_usd;
-      if v_final_actual > v_event.reserved_pico_usd then
-        v_overrun := true;
-        v_final_status := 'overrun_halted';
-      else
-        v_final_status := 'settled';
-      end if;
-    end if;
+    raise exception 'invalid settlement amount';
   end if;
 
   update public.llm_daily_budget
   set
-    reserved_pico_usd = greatest(0, reserved_pico_usd - v_event.reserved_pico_usd),
+    reserved_pico_usd = reserved_pico_usd - v_event.reserved_pico_usd,
     settled_pico_usd = settled_pico_usd + v_final_actual,
     halted = halted or v_overrun,
-    updated_at = timezone('utc', now())
+    updated_at = clock_timestamp()
   where public.llm_daily_budget.budget_date = v_event.budget_date
   returning * into v_budget;
 
@@ -361,7 +370,7 @@ begin
     set
       global_halted = true,
       halt_reason = 'billing_overrun:' || p_request_id::text,
-      halted_at = timezone('utc', now())
+      halted_at = clock_timestamp()
     where id = 1;
   end if;
 
@@ -369,7 +378,7 @@ begin
   set
     actual_pico_usd = v_final_actual,
     status = v_final_status,
-    settled_at = timezone('utc', now())
+    settled_at = clock_timestamp()
   where request_id = p_request_id;
 
   applied := true;
@@ -385,3 +394,5 @@ revoke all on function public.settle_llm_daily_budget(uuid, bigint, text)
   from public, anon, authenticated;
 grant execute on function public.settle_llm_daily_budget(uuid, bigint, text)
   to service_role;
+
+commit;

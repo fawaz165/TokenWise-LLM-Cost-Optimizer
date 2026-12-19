@@ -2,7 +2,6 @@ import type { IntakeExtractionResult } from "@/types/intake";
 import { loadIntakeConfig, type IntakeConfig } from "./config";
 import { IntakeError, toSafeIntakeError } from "./errors";
 import {
-  createGeminiIntakeClient,
   type IntakeLlmClient,
 } from "./gemini-client";
 import { normalizeDecodedIntakePayload } from "./intake-normalization";
@@ -13,6 +12,7 @@ import {
 
 export interface ExtractWorkloadsOptions {
   readonly description: unknown;
+  readonly onUsage?: (usage: import("@/types/intake").IntakeUsageMetadata) => void;
   readonly client?: IntakeLlmClient;
   readonly config?: IntakeConfig;
   readonly signal?: AbortSignal;
@@ -58,12 +58,14 @@ export async function extractWorkloadsFromDescription(
       };
     }
 
-    const client = options.client ?? createGeminiIntakeClient(config);
+    const client = options.client;
+    if (!client) throw new IntakeError("SERVICE_DISABLED", "Live intake disabled.", 503);
     const rawResponse = await client.extractWorkloadDrafts({
       description,
       signal: options.signal,
     });
 
+    options.onUsage?.(rawResponse.usage);
     let decodedJson: unknown;
     try {
       decodedJson = JSON.parse(rawResponse.text);

@@ -3,44 +3,21 @@ import { isIP } from "node:net";
 
 export interface TrustedClientIdentity {
   readonly rawIp: string;
-  readonly source: "vercel" | "cloudflare" | "unknown_shared_bucket";
+  readonly source: "vercel" | "unknown_shared_bucket";
 }
 
-export interface ExtractClientIpOptions {
-  /**
-   * Must remain `false` on Vercel unless a verified Cloudflare proxy sits in
-   * front of the origin and strips untrusted client `cf-connecting-ip` headers.
-   */
-  readonly trustCloudflareHeaders?: boolean;
-}
-
-function isValidIpAddress(value: string): boolean {
-  const trimmed = value.trim();
-  if (!trimmed || trimmed.length > 45) return false;
-  return isIP(trimmed) !== 0;
-}
-
-/**
- * Extracts a client IP strictly from deployment-platform-verified headers.
- * - On Vercel: trusts `x-vercel-forwarded-for` (validated with `node:net isIP`).
- * - Ignores arbitrary client-supplied `x-forwarded-for` chains.
- * - Ignores `cf-connecting-ip` unless `trustCloudflareHeaders: true` is explicitly configured.
- * - Missing or malformed metadata falls back to a shared conservative bucket so
- *   attackers cannot bypass per-IP limits by omitting or spoofing headers.
- */
+// https://vercel.com/docs/headers/request-headers#x-vercel-forwarded-for
+// Only a direct Vercel deployment can vouch for this single address.
 export function extractTrustedClientIp(
   headers: Headers,
-  options: ExtractClientIpOptions = {},
+  onVercel = false,
 ): TrustedClientIdentity {
-  const vercelIp = headers.get("x-vercel-forwarded-for")?.split(",")[0]?.trim();
-  if (vercelIp && isValidIpAddress(vercelIp)) {
-    return { rawIp: vercelIp, source: "vercel" };
-  }
-
-  if (options.trustCloudflareHeaders) {
-    const cfIp = headers.get("cf-connecting-ip")?.trim();
-    if (cfIp && isValidIpAddress(cfIp)) {
-      return { rawIp: cfIp, source: "cloudflare" };
+  const ip = headers.get("x-vercel-forwarded-for")?.trim();
+  if (onVercel && ip && ip.length <= 45 && !ip.includes("%")) {
+    if (isIP(ip) === 4) return { rawIp: ip, source: "vercel" };
+    if (isIP(ip) === 6) {
+      const canonical = new URL(`http://[${ip}]/`).hostname.slice(1, -1);
+      return { rawIp: canonical, source: "vercel" };
     }
   }
 

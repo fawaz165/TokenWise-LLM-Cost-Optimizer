@@ -3,7 +3,7 @@
 **Status:** Day 3 Milestone 2 Implemented (Hardened System Prompt, Deterministic Normalization, Provenance Validation & Mocked Prompt-Injection Tests)
 **Selected Model:** `gemini-3.5-flash-lite` via official `@google/genai@3.12.0` SDK
 **Verification Date:** `2026-12-19`
-**Live API Status:** Mocked automated tests only (`GEMINI_API_KEY` not yet configured locally; live Gemini smoke tests scheduled for Milestone 5).
+**Live API Status** ? Mocked tests only. The public intake handler cannot construct a live provider even if the feature flag is set.
 
 ---
 
@@ -13,13 +13,13 @@
 - **Primary Sources:**
   - https://ai.google.dev/gemini-api/docs/pricing
   - https://ai.google.dev/gemini-api/docs/structured-output
-- **Verified Rates & Limits:** `$0.30 / 1M` input tokens, `$2.50 / 1M` output tokens (covers visible JSON + internal thinking tokens); `1,048,576` unified context; `65,536` max output tokens.
+- **Verified Rates & Limits:** `$0.30 / 1M` input tokens, `$2.50 / 1M` output tokens (covers visible JSON + internal thinking tokens); `1,048,576` input token limit; `65,536` max output tokens.
 - **SDK Controls (`@google/genai@3.12.0`):** `ThinkingLevel.MINIMAL`, `includeThoughts: false`, `maxOutputTokens: 4096`, `httpOptions: { timeout: 15000, retryOptions: { attempts: 1 } }`.
 - **Outstanding Billing Verification Requirements (Before Milestone 4 Activation):**
-  1. Confirm via live calls whether `countTokens` covers every billable component including `responseJsonSchema` overhead.
-  2. Confirm whether `maxOutputTokens` strictly bounds both visible output and billed thinking tokens on `gemini-3.5-flash-lite`.
-  3. Confirm `usageMetadata` fields (`promptTokenCount`, `candidatesTokenCount`, `thoughtsTokenCount`, `toolUsePromptTokenCount`) against real invoices.
-  4. Never treat SDK declarations alone as proof of billing behavior; keep `POST /api/intake` disabled (`503`) until atomic `$5/day` budget enforcement ships in Milestone 4.
+  1. [Count the full generation request](https://aistudio.google.com/api-reference/tokens/count-tokens) including the system instruction, catalog, user text and JSON schema. The provider count is a preflight check. Use the [model input limit](https://aistudio.google.com/docs/models/gemini-3.5-flash-lite) for reservations unless Google guarantees a tighter bound.
+  2. Obtain a documented ceiling for billed thinking plus visible output on `generateContent`. The [hard cutoff](https://aistudio.google.com/docs/thinking#token-limits) links to the Interactions API. Minimal thinking can still incur charges.
+  3. Reconcile prompt, candidates, thinking and total tokens against [usage metadata](https://aistudio.google.com/api-reference/generate-content) and [standard pricing](https://aistudio.google.com/docs/pricing#gemini-3.5-flash-lite). Retain reservations when usage is uncertain.
+  4. Keep intake disabled pending database verification, provider guarantees and explicit approval for any paid testing.
 
 ---
 
@@ -80,4 +80,4 @@ Extract structured workload draft(s) from the following untrusted user descripti
 - **Day 3 Milestone 2 (`2026-12-19`):** Tightened system prompt (no defaulting missing fields, explicit daily/weekly conversion provenance, untrusted-data framing), added `intake-normalization.ts`, added `.superRefine` provenance + catalog resolution checks in `intake-schema.ts`, and added `tests/intake-validation.test.ts` (bringing suite to `81` passing tests across `10` files).
 - **Day 3 Milestone 2 Audit Fix (`2026-12-19`):** Restored `DEVLOG.md` / `RETRO.md` history from `14f6022`, wired `normalizeDecodedIntakePayload` directly into `intake-service.ts`, tightened provenance checks (no duplicates, no `inferred`+`missing` overlap, every `null` in `missingFields`, every populated field in `suppliedFields`/`inferredFields`), split `parsePercentage` vs `parseRequestCount`, validated strict comma grouping, added pre-multiplication overflow guards, and clarified XML delimiters are structural hints only (`82` passing tests).
 - **Day 3 Milestone 3 (`2026-12-19`):** Built the `/calculator` natural-language intake UI (`WorkloadInputMode`, `NaturalLanguageIntake`, `ExtractedWorkloadReview`, `IntakeErrorNotice`) and client-safe `intake-client.ts` adapter. Confirmed user-review workflow never auto-defaults missing fields, treats AI provenance as claims rather than verified facts, enforces `convertDraftToWorkload` before transfer, keeps raw descriptions out of `localStorage`, and degrades cleanly to manual entry on real `HTTP 503`.
-- **Day 3 Milestone 4 (`2026-12-19`):** Added Supabase PostgreSQL security migration (`supabase/migrations/20261219000001_intake_security.sql`), exact `BigInt` pico-USD billing bounds (`billing-bounds.ts`), bounded body reader, trusted HMAC IP hashing, atomic fixed-window rate limiting (`5 req / 60s`), and atomic `$5/day` budget reservation/idempotent settlement (`intake-guard.ts`). Conservative upper-bound estimate (`description.length + 4,000` input tokens + `4,096` output cap = `$0.01264` max at `4,000` chars) is used until live `countTokens` verification is approved with a real `GEMINI_API_KEY`. `POST /api/intake` stays disabled (`INTAKE_ENABLED=false`, HTTP `503`) by default.
+- **Day 3 Milestone 4 (`2026-12-19`):** Added Supabase PostgreSQL security migration (`supabase/migrations/20261219000001_intake_security.sql`), exact `BigInt` pico-USD billing bounds (`billing-bounds.ts`), bounded body reader, trusted HMAC IP hashing, atomic fixed-window rate limiting (`5 req / 60s`), and atomic `$5/day` budget reservation/idempotent settlement (`intake-guard.ts`). The earlier character estimate and fixed schema margin have been removed. `POST /api/intake` stays disabled (`INTAKE_ENABLED=false`, HTTP `503`) by default.

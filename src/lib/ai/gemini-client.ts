@@ -1,6 +1,6 @@
 import { GoogleGenAI, ThinkingLevel } from "@google/genai";
 import type { IntakeUsageMetadata } from "@/types/intake";
-import type { IntakeConfig } from "./config";
+import { DEFAULT_GEMINI_MODEL, type IntakeConfig } from "./config";
 import { IntakeError, toSafeIntakeError } from "./errors";
 import {
   buildIntakeSystemInstruction,
@@ -40,20 +40,26 @@ export function normalizeGeminiUsageMetadata(
         candidatesTokenCount?: number;
         thoughtsTokenCount?: number;
         totalTokenCount?: number;
+        toolUsePromptTokenCount?: number;
       }
     | undefined,
   model: string,
   latencyMs: number,
 ): IntakeUsageMetadata {
-  const promptTokenCount = Math.max(0, raw?.promptTokenCount ?? 0);
-  const candidatesTokenCount = Math.max(0, raw?.candidatesTokenCount ?? 0);
-  const thoughtsTokenCount = Math.max(0, raw?.thoughtsTokenCount ?? 0);
+  const promptTokenCount = raw?.promptTokenCount;
+  const candidatesTokenCount = raw?.candidatesTokenCount ?? 0;
+  const thoughtsTokenCount = raw?.thoughtsTokenCount ?? 0;
+  const totalTokenCount = raw?.totalTokenCount;
   const billableOutputTokenCount = candidatesTokenCount + thoughtsTokenCount;
-  const computedTotal = promptTokenCount + billableOutputTokenCount;
-  const totalTokenCount = Math.max(
-    computedTotal,
-    Math.max(0, raw?.totalTokenCount ?? 0),
-  );
+  if (
+    !promptTokenCount || !totalTokenCount ||
+    ![promptTokenCount, candidatesTokenCount, thoughtsTokenCount, totalTokenCount]
+      .every((value) => Number.isSafeInteger(value) && value >= 0 && value <= 2_147_483_647) ||
+    totalTokenCount !== promptTokenCount + billableOutputTokenCount ||
+    (raw?.toolUsePromptTokenCount ?? 0) !== 0
+  ) {
+    throw new IntakeError("INVALID_OUTPUT", "Unverified token usage.", 502);
+  }
 
   return {
     promptTokenCount,
@@ -82,6 +88,9 @@ export function createGeminiIntakeClient(
     );
   }
 
+  if (config.model !== DEFAULT_GEMINI_MODEL) {
+    throw new IntakeError("INVALID_CONFIG", "Unsupported intake model.", 503);
+  }
   const ai = new GoogleGenAI({
     apiKey: config.apiKey,
     httpOptions: {
@@ -92,29 +101,47 @@ export function createGeminiIntakeClient(
     },
   });
 
-  const responseJsonSchema = buildGeminiIntakeJsonSchema();
-  const systemInstruction = buildIntakeSystemInstruction();
+  const systemInstruction = { parts: [{ text: buildIntakeSystemInstruction() }] };
+  const contents = (description: string) => [
+    { role: "user", parts: [{ text: buildIntakeUserPrompt(description) }] },
+  ];
+  const generationConfig = {
+    responseMimeType: "application/json",
+    responseJsonSchema: buildGeminiIntakeJsonSchema(),
+    maxOutputTokens: config.maxOutputTokens,
+    candidateCount: 1,
+    thinkingConfig: {
+      thinkingLevel: ThinkingLevel.MINIMAL,
+      includeThoughts: false,
+    },
+  };
 
   return {
     async countInputTokens({ description, signal }) {
       try {
-        const res = await ai.models.countTokens({
-          model: config.model,
-          contents: buildIntakeUserPrompt(description),
-          config: {
-            systemInstruction,
-            abortSignal: signal,
+        // The REST API accepts the full generation request including responseJsonSchema.
+        const model = `models/${config.model}`;
+        const timeout = AbortSignal.timeout(config.timeoutMs);
+        const response = await fetch(
+          `https://generativelanguage.googleapis.com/v1beta/${model}:countTokens`,
+          {
+            method: "POST",
+            redirect: "error",
+            headers: { "Content-Type": "application/json", "x-goog-api-key": config.apiKey },
+            signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
+            body: JSON.stringify({
+              generateContentRequest: {
+                model, contents: contents(description), systemInstruction, generationConfig,
+              },
+            }),
           },
-        });
-        const count = res.totalTokens ?? 0;
-        if (!Number.isFinite(count) || count <= 0) {
-          throw new IntakeError(
-            "SECURITY_UNAVAILABLE",
-            "Unable to verify input token count before reservation.",
-            503,
-          );
+        );
+        if (!response.ok) throw new Error("Token count failed");
+        const { totalTokens } = await response.json();
+        if (!Number.isSafeInteger(totalTokens) || totalTokens <= 0) {
+          throw new IntakeError("SECURITY_UNAVAILABLE", "Invalid provider count.", 503);
         }
-        return Math.ceil(count);
+        return totalTokens;
       } catch (err) {
         if (err instanceof IntakeError) throw err;
         throw toSafeIntakeError(err);
@@ -143,29 +170,15 @@ export function createGeminiIntakeClient(
       try {
         const response = await ai.models.generateContent({
           model: config.model,
-          contents: buildIntakeUserPrompt(description),
+          contents: contents(description),
           config: {
             systemInstruction,
-            responseMimeType: "application/json",
-            responseJsonSchema,
-            maxOutputTokens: config.maxOutputTokens,
-            thinkingConfig: {
-              thinkingLevel: ThinkingLevel.MINIMAL,
-              includeThoughts: false,
-            },
+            ...generationConfig,
             abortSignal: controller.signal,
           },
         });
 
         const text = response.text?.trim() ?? "";
-        if (!text) {
-          throw new IntakeError(
-            "INVALID_OUTPUT",
-            "AI extraction returned an empty response. You can still enter your workloads manually.",
-            502,
-          );
-        }
-
         const usage = normalizeGeminiUsageMetadata(
           response.usageMetadata,
           config.model,

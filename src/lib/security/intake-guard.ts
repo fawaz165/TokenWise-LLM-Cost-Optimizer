@@ -2,18 +2,14 @@ import { randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
 import { loadIntakeConfig, type IntakeConfig } from "@/lib/ai/config";
 import { IntakeError } from "@/lib/ai/errors";
-import {
-  createGeminiIntakeClient,
-  type IntakeLlmClient,
-} from "@/lib/ai/gemini-client";
+import type { IntakeLlmClient } from "@/lib/ai/gemini-client";
 import { IntakeRequestSchema } from "@/lib/ai/intake-schema";
 import { extractWorkloadsFromDescription } from "@/lib/ai/intake-service";
 import {
   budgetUsdToPicoUsd,
   calculateActualCostPicoUsd,
   calculateMaxRequestCostPicoUsd,
-  COUNT_TOKENS_SCHEMA_SAFETY_MARGIN,
-  estimateConservativeInputTokens,
+  MODEL_INPUT_TOKEN_LIMIT,
   getUtcBudgetDate,
   getVerifiedIntakeModelPricing,
 } from "./billing-bounds";
@@ -40,11 +36,6 @@ export interface SecureIntakeDependencies {
   readonly llmClient?: IntakeLlmClient;
   readonly nowFn?: () => Date;
   readonly requestIdFn?: () => string;
-  /**
-   * Test-only escape hatch allowing the conservative char-based bound when a
-   * mocked client omits `countInputTokens`. Must never be set in production.
-   */
-  readonly allowEstimatedInputBoundForTests?: boolean;
 }
 
 function errorJson(
@@ -171,9 +162,7 @@ export async function handleSecureIntakeRequest(
   }
 
   // 4. Trusted client identification + HMAC hashing (raw IP never leaves memory)
-  const clientIdentity = extractTrustedClientIp(request.headers, {
-    trustCloudflareHeaders: securityConfig.trustCloudflareHeaders,
-  });
+  const clientIdentity = extractTrustedClientIp(request.headers, env.VERCEL === "1");
   const clientKey = hashClientIdentifier(
     clientIdentity,
     securityConfig.ipHashSecret,
@@ -210,38 +199,26 @@ export async function handleSecureIntakeRequest(
     );
   }
 
-  // 6. Exact provider token counting (with safety margin) or fail closed
-  const llmClient = deps.llmClient ?? createGeminiIntakeClient(intakeConfig);
-  let inputUpperBound: number;
-  if (typeof llmClient.countInputTokens === "function") {
-    try {
-      const counted = await llmClient.countInputTokens({ description });
-      inputUpperBound = counted + COUNT_TOKENS_SCHEMA_SAFETY_MARGIN;
-    } catch (err) {
-      if (err instanceof IntakeError) {
-        return errorJson(err.code, err.message, err.status);
-      }
-      return errorJson(
-        "SECURITY_UNAVAILABLE",
-        "Unable to verify input token count before reservation.",
-        503,
-      );
+  // Live generation stays locked until generateContent has a verified combined
+  // thinking/output ceiling. Only injected test doubles exercise this path.
+  const llmClient = deps.llmClient;
+  if (!llmClient?.countInputTokens) {
+    return errorJson("SECURITY_UNAVAILABLE", "Live billing bounds are unverified.", 503);
+  }
+  try {
+    const count = await llmClient.countInputTokens({ description });
+    if (!Number.isSafeInteger(count) || count <= 0 || count > MODEL_INPUT_TOKEN_LIMIT) {
+      throw new Error("Invalid token count");
     }
-  } else if (deps.allowEstimatedInputBoundForTests) {
-    inputUpperBound = estimateConservativeInputTokens(description.length);
-  } else {
-    return errorJson(
-      "SECURITY_UNAVAILABLE",
-      "Exact token counting is required before enabling paid requests.",
-      503,
-    );
+  } catch {
+    return errorJson("SECURITY_UNAVAILABLE", "Input token count unavailable.", 503);
   }
 
   const budgetDate = getUtcBudgetDate(nowFn());
   const requestId = requestIdFn();
   const capPicoUsd = budgetUsdToPicoUsd(securityConfig.dailyBudgetUsd);
   const reservePicoUsd = calculateMaxRequestCostPicoUsd({
-    inputTokensUpperBound: inputUpperBound,
+    inputTokensUpperBound: MODEL_INPUT_TOKEN_LIMIT,
     maxOutputTokens: intakeConfig.maxOutputTokens,
     pricing: modelPricing,
   });
@@ -288,37 +265,29 @@ export async function handleSecureIntakeRequest(
   }
 
   // 8. Invoke Gemini ONLY after rate limit & budget reservation succeed
+  let observedUsage: import("@/types/intake").IntakeUsageMetadata | undefined;
   const extraction = await extractWorkloadsFromDescription({
     description,
     client: llmClient,
+    onUsage: (usage) => { observedUsage = usage; },
     config: intakeConfig,
   });
 
   // 9. Settle or conservatively retain reservation (idempotent, original budget_date)
   try {
-    if (extraction.ok) {
-      const actualPicoUsd = calculateActualCostPicoUsd(
-        extraction.usage,
-        modelPricing,
-      );
-      await store.settleDailyBudget({
-        requestId,
-        actualPicoUsd,
-        outcome: "settled",
-      });
-    } else {
-      // On timeout, provider error, or invalid output, billing status may be
-      // uncertain — conservatively retain the full reservation so we never
-      // release potentially billed funds back into the $5 cap.
-      await store.settleDailyBudget({
-        requestId,
-        actualPicoUsd: null,
-        outcome: "retained",
-      });
+    const actual = observedUsage
+      ? calculateActualCostPicoUsd(observedUsage, modelPricing)
+      : null;
+    const settlement = await store.settleDailyBudget({
+      requestId,
+      actualPicoUsd: actual,
+      outcome: actual === null ? "retained" : "settled",
+    });
+    if (!settlement.applied || settlement.status !== (actual === null ? "retained" : "settled")) {
+      throw new Error("Unexpected settlement");
     }
   } catch {
-    // Settlement failure leaves the reservation conservatively locked in DB
-    // (never releases funds silently), preventing overspending.
+    return errorJson("SECURITY_UNAVAILABLE", "Unable to confirm safe settlement.", 503);
   }
 
   // 10. Return sanitized response

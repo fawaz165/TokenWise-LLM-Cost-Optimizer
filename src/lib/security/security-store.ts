@@ -98,7 +98,7 @@ export function createSupabaseSecurityStore(
         p_limit: limit,
         p_window_seconds: windowSeconds,
       });
-      if (error || !Array.isArray(data) || data.length === 0) {
+      if (error || !Array.isArray(data) || data.length !== 1) {
         throw new IntakeError(
           "SECURITY_UNAVAILABLE",
           "Rate limit security store is temporarily unavailable.",
@@ -112,7 +112,7 @@ export function createSupabaseSecurityStore(
         reset_at: string;
       };
       return {
-        allowed: Boolean(row.allowed),
+        allowed: row.allowed === true,
         currentCount: Number(row.current_count),
         retryAfterSeconds: Number(row.retry_after_seconds),
         resetAt: String(row.reset_at),
@@ -133,7 +133,7 @@ export function createSupabaseSecurityStore(
         p_cap_pico_usd: capPicoUsd.toString(),
         p_model_id: modelId,
       });
-      if (error || !Array.isArray(data) || data.length === 0) {
+      if (error || !Array.isArray(data) || data.length !== 1) {
         throw new IntakeError(
           "SECURITY_UNAVAILABLE",
           "Daily budget security store is temporarily unavailable.",
@@ -147,7 +147,7 @@ export function createSupabaseSecurityStore(
         settled_total_pico_usd: string | number;
       };
       return {
-        granted: Boolean(row.granted),
+        granted: row.granted === true && row.reason === "reserved",
         reason: row.reason,
         reservedTotalPicoUsd: BigInt(row.reserved_total_pico_usd),
         settledTotalPicoUsd: BigInt(row.settled_total_pico_usd),
@@ -161,7 +161,7 @@ export function createSupabaseSecurityStore(
           actualPicoUsd !== null ? actualPicoUsd.toString() : null,
         p_outcome: outcome,
       });
-      if (error || !Array.isArray(data) || data.length === 0) {
+      if (error || !Array.isArray(data) || data.length !== 1) {
         throw new IntakeError(
           "SECURITY_UNAVAILABLE",
           "Daily budget settlement store is temporarily unavailable.",
@@ -176,7 +176,7 @@ export function createSupabaseSecurityStore(
         reserved_total_pico_usd: string | number;
       };
       return {
-        applied: Boolean(row.applied),
+        applied: row.applied === true,
         status: row.status,
         budgetDate: String(row.budget_date),
         settledTotalPicoUsd: BigInt(row.settled_total_pico_usd),

@@ -24,21 +24,17 @@ export const VERIFIED_INTAKE_MODEL_PRICING: Readonly<
   "gemini-3.5-flash-lite": GEMINI_35_FLASH_LITE_PRICING,
 };
 
-/**
- * Additional safety margin added to exact `countTokens` output to cover
- * structured `responseJsonSchema` framing overhead until verified live against
- * Gemini billing invoices.
- */
-export const COUNT_TOKENS_SCHEMA_SAFETY_MARGIN = 512;
+// Model input ceiling, including framing. A tokenizer result alone is not a billing cap.
+export const MODEL_INPUT_TOKEN_LIMIT = 1_048_576;
 
 export function getVerifiedIntakeModelPricing(
   modelId: string,
 ): ModelTokenPricingMicroUsd {
   const pricing = VERIFIED_INTAKE_MODEL_PRICING[modelId];
-  if (!pricing) {
+  if (!pricing || !Object.hasOwn(VERIFIED_INTAKE_MODEL_PRICING, modelId)) {
     throw new IntakeError(
       "INVALID_CONFIG",
-      `Unsupported intake model "${modelId}". Only verified models with confirmed billing rates are permitted.`,
+      "Unsupported intake model.",
       503,
     );
   }
@@ -63,17 +59,6 @@ export function budgetUsdToPicoUsd(budgetUsd: number): bigint {
   return picoUsd > HARD_DAILY_BUDGET_CAP_PICO_USD
     ? HARD_DAILY_BUDGET_CAP_PICO_USD
     : picoUsd;
-}
-
-/**
- * Conservative upper-bound input token estimate used ONLY when exact
- * `countTokens` measurement is unavailable. Assumes worst-case 1 token/char
- * on user text plus a generous 4,000-token margin for system instructions,
- * 21-model allowlist, responseJsonSchema, and provider framing overhead.
- */
-export function estimateConservativeInputTokens(descriptionChars: number): number {
-  const safeChars = Math.max(0, Math.ceil(descriptionChars));
-  return safeChars + 4_000;
 }
 
 /**

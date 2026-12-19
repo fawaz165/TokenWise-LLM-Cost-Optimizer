@@ -1,3 +1,8 @@
+import { vi } from "vitest";
+import { createGeminiIntakeClient } from "@/lib/ai/gemini-client";
+import { buildCatalogAllowlist } from "@/lib/ai/intake-prompt";
+import { buildGeminiIntakeJsonSchema } from "@/lib/ai/intake-schema";
+import { getVerifiedIntakeModelPricing } from "@/lib/security/billing-bounds";
 import { describe, expect, it } from "vitest";
 import { IntakeError } from "@/lib/ai/errors";
 import {
@@ -9,7 +14,7 @@ import {
   budgetUsdToPicoUsd,
   calculateActualCostPicoUsd,
   calculateMaxRequestCostPicoUsd,
-  estimateConservativeInputTokens,
+  MODEL_INPUT_TOKEN_LIMIT,
   getUtcBudgetDate,
   HARD_DAILY_BUDGET_CAP_PICO_USD,
 } from "@/lib/security/billing-bounds";
@@ -201,16 +206,16 @@ describe("Security Controls, Rate Limiting & Hard $5 Budget (Day 3 Milestone 4)"
       "unknown_shared_bucket",
     );
     expect(
-      extractTrustedClientIp(spoofedCf, { trustCloudflareHeaders: true }),
-    ).toEqual({ rawIp: "198.51.100.77", source: "cloudflare" });
+      extractTrustedClientIp(spoofedCf, true),
+    ).toMatchObject({ source: "unknown_shared_bucket" });
 
     const malformed = new Headers({ "x-vercel-forwarded-for": "999.999.999.999" });
-    expect(extractTrustedClientIp(malformed).source).toBe(
+    expect(extractTrustedClientIp(malformed, true).source).toBe(
       "unknown_shared_bucket",
     );
 
     const vercel = new Headers({ "x-vercel-forwarded-for": "203.0.113.10" });
-    const idVercel = extractTrustedClientIp(vercel);
+    const idVercel = extractTrustedClientIp(vercel, true);
     expect(idVercel).toEqual({ rawIp: "203.0.113.10", source: "vercel" });
 
     const hashed = hashClientIdentifier(idVercel, BASE_SECURITY_CONFIG.ipHashSecret);
@@ -252,8 +257,7 @@ describe("Security Controls, Rate Limiting & Hard $5 Budget (Day 3 Milestone 4)"
     expect(HARD_DAILY_BUDGET_CAP_PICO_USD).toBe(5n * PICO_USD_PER_USD);
     expect(() => budgetUsdToPicoUsd(5.5)).toThrow();
 
-    const inputBound = estimateConservativeInputTokens(4_000);
-    expect(inputBound).toBe(8_000);
+    expect(MODEL_INPUT_TOKEN_LIMIT).toBe(1_048_576);
     const maxPico = calculateMaxRequestCostPicoUsd({
       inputTokensUpperBound: 8_000,
       maxOutputTokens: 4_096,
@@ -294,6 +298,7 @@ describe("Security Controls, Rate Limiting & Hard $5 Budget (Day 3 Milestone 4)"
           { "x-vercel-forwarded-for": "198.51.100.1" },
         ),
         {
+          env: { VERCEL: "1" },
           securityConfig: BASE_SECURITY_CONFIG,
           intakeConfig: BASE_INTAKE_CONFIG,
           securityStore: store,
@@ -311,6 +316,7 @@ describe("Security Controls, Rate Limiting & Hard $5 Budget (Day 3 Milestone 4)"
         { "x-vercel-forwarded-for": "198.51.100.1" },
       ),
       {
+        env: { VERCEL: "1" },
         securityConfig: BASE_SECURITY_CONFIG,
         intakeConfig: BASE_INTAKE_CONFIG,
         securityStore: store,
@@ -329,6 +335,7 @@ describe("Security Controls, Rate Limiting & Hard $5 Budget (Day 3 Milestone 4)"
         { "x-vercel-forwarded-for": "198.51.100.2" },
       ),
       {
+        env: { VERCEL: "1" },
         securityConfig: BASE_SECURITY_CONFIG,
         intakeConfig: BASE_INTAKE_CONFIG,
         securityStore: store,
@@ -346,6 +353,7 @@ describe("Security Controls, Rate Limiting & Hard $5 Budget (Day 3 Milestone 4)"
         { "x-vercel-forwarded-for": "198.51.100.1" },
       ),
       {
+        env: { VERCEL: "1" },
         securityConfig: BASE_SECURITY_CONFIG,
         intakeConfig: BASE_INTAKE_CONFIG,
         securityStore: store,
@@ -530,5 +538,76 @@ describe("Security Controls, Rate Limiting & Hard $5 Budget (Day 3 Milestone 4)"
     );
     expect(res.status).toBe(503);
     expect(llm.getCallCount()).toBe(0);
+  });
+});
+
+describe("Milestone 4 audit regressions", () => {
+  it("counts the complete generateContentRequest with a mocked provider", async () => {
+    const fetchMock = vi.fn(async (_url: string, init: RequestInit) => {
+      const body = JSON.parse(String(init.body)).generateContentRequest;
+      expect(body.model).toBe("models/gemini-3.5-flash-lite");
+      expect(JSON.stringify(body)).toContain("sample workload");
+      expect(JSON.stringify(body)).toContain(buildCatalogAllowlist().split("\n")[0]);
+      expect(body.systemInstruction.parts[0].text).toBeTruthy();
+      expect(body.generationConfig.responseJsonSchema).toEqual(buildGeminiIntakeJsonSchema());
+      expect(body.generationConfig.maxOutputTokens).toBe(BASE_INTAKE_CONFIG.maxOutputTokens);
+      return Response.json({ totalTokens: 888 });
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    try {
+      const client = createGeminiIntakeClient(BASE_INTAKE_CONFIG);
+      await expect(client.countInputTokens!({ description: "sample workload" })).resolves.toBe(888);
+      expect(fetchMock).toHaveBeenCalledOnce();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it.each(["constructor", "__proto__", "toString"])("rejects inherited pricing key %s", (key) => {
+    expect(() => getVerifiedIntakeModelPricing(key)).toThrow();
+  });
+
+  it.each([undefined, {}, { promptTokenCount: 4, totalTokenCount: 6 },
+    { promptTokenCount: 2, candidatesTokenCount: -1, totalTokenCount: 1 },
+    { promptTokenCount: 1.5, totalTokenCount: 1.5 },
+  ])("rejects incomplete or inconsistent metadata %j", (usage) => {
+    expect(() => normalizeGeminiUsageMetadata(usage, BASE_INTAKE_CONFIG.model, 1)).toThrow();
+  });
+
+  it("ignores off-platform headers, chains and scoped IPv6", () => {
+    for (const ip of ["192.0.2.1, 192.0.2.2", "fe80::1%net", "192.0.2.1:80"]) {
+      const headers = new Headers({ "x-vercel-forwarded-for": ip });
+      expect(extractTrustedClientIp(headers, true).source).toBe("unknown_shared_bucket");
+    }
+    const headers = new Headers({ "x-vercel-forwarded-for": "2001:db8:0::1" });
+    expect(extractTrustedClientIp(headers).source).toBe("unknown_shared_bucket");
+    expect(extractTrustedClientIp(headers, true).rawIp).toBe("2001:db8::1");
+  });
+
+  it("blocks real providers even with the intake flag on", async () => {
+    const response = await handleSecureIntakeRequest(makeJsonRequest({ description: "Valid workload" }), {
+      securityConfig: BASE_SECURITY_CONFIG, intakeConfig: BASE_INTAKE_CONFIG,
+      securityStore: createInMemorySecurityStoreForTests(),
+    });
+    expect(response.status).toBe(503);
+  });
+
+  it("records an overrun even when the response is malformed", async () => {
+    const store = createInMemorySecurityStoreForTests();
+    const llm = makeMockLlmClient(async () => ({
+      text: "{",
+      usage: normalizeGeminiUsageMetadata({
+        promptTokenCount: 10, candidatesTokenCount: 200_000, totalTokenCount: 200_010,
+      }, BASE_INTAKE_CONFIG.model, 2),
+    }));
+    const response = await handleSecureIntakeRequest(makeJsonRequest({ description: "Valid workload" }), {
+      securityConfig: BASE_SECURITY_CONFIG, intakeConfig: BASE_INTAKE_CONFIG,
+      securityStore: store, llmClient: llm.client,
+    });
+    expect(response.status).toBe(503);
+    expect((await store.reserveDailyBudget({
+      requestId: "later", budgetDate: "2030-01-01", reservePicoUsd: 1n,
+      capPicoUsd: 5n, modelId: BASE_INTAKE_CONFIG.model,
+    })).reason).toBe("budget_halted");
   });
 });
