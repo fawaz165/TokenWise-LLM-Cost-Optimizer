@@ -98,8 +98,7 @@ See [ARCHITECTURE.md](file:///d:/TokenWise-LLM%20Cost%20Optimizer/ARCHITECTURE.m
 - **No natural-language AI intake yet:** Free-text workload parsing via LLM belongs to **Day 3**.
 - **No database, Recharts visualizations, email reports, or shareable URLs yet:** Supabase persistence, Recharts charts, Resend emails, dynamic OG images, and production rate limiting belong to **Days 4–5**.
 - **Browser-local drafts only:** Workloads live solely in the user's browser `localStorage`.
-- **Local Mobile Lighthouse Baseline (`2026-12-17`, Lighthouse `12.8.2`):** `/` scored `82` Performance, `100` Accessibility, `100` Best Practices, `100` SEO; `/calculator` scored `83` Performance, `100` Accessibility, `100` Best Practices, `100` SEO (local CPU warning affected TBT `520–560 ms`; deployed Vercel mobile audit will re-verify Performance `>= 85`).
-- **Day 2 Milestone 4 screenshots pending:** Interactive Chrome DevTools inspection and updated calculator results screenshots were blocked by missing local Chrome remote-debugging port (`DevToolsActivePort` ENOENT); Day 1 screenshots remain linked below.
+- **Local Mobile Lighthouse Baseline (`2026-12-19`, headless Chrome against local `next start`):** `/` scored `83` Performance, `100` Accessibility, `100` Best Practices, `100` SEO (`FCP 0.9 s`, `LCP 2.7 s`, `TBT 530 ms`, `CLS 0`); `/calculator` scored `84` Performance, `100` Accessibility, `100` Best Practices, `100` SEO (`FCP 0.8 s`, `LCP 2.5 s`, `TBT 520 ms`, `CLS 0.019`). *(Pre-fix `/` run scored `79` Performance / `910 ms` TBT; Day 5 deployed Vercel mobile audit will target `>= 85` Performance.)*
 
 ---
 
@@ -113,17 +112,17 @@ See [ARCHITECTURE.md](file:///d:/TokenWise-LLM%20Cost%20Optimizer/ARCHITECTURE.m
 
 ---
 
-## Screenshots (Day 1)
+## Screenshots (Day 2 Milestone 5 — Verified `2026-12-19`)
 
-### Landing Page (Desktop & Mobile)
-![TokenWise Landing Page — Desktop](docs/screenshots/landing-desktop.webp)
-![TokenWise Landing Page — Mobile](docs/screenshots/landing-mobile.webp)
+### Landing Page & Reproducible Engine Preview (Desktop & Mobile)
+![TokenWise Landing Page — Desktop](docs/screenshots/m4-landing-desktop.png)
+![TokenWise Reproducible Engine Preview — Desktop](docs/screenshots/m4-preview-desktop.png)
+![TokenWise Landing Page — Mobile](docs/screenshots/m4-landing-mobile.png)
 
-### Manual Workload Calculator & Validated Review
-![TokenWise Calculator — Desktop](docs/screenshots/calculator-desktop.webp)
-![TokenWise Calculator — Mobile](docs/screenshots/calculator-mobile.webp)
-![TokenWise Validated Review — Desktop](docs/screenshots/review-desktop.webp)
-![TokenWise Validated Review — Mobile](docs/screenshots/review-mobile.webp)
+### Deterministic Savings Calculator & Breakdown (Desktop & Mobile)
+![TokenWise Optimization Results — Desktop](docs/screenshots/m4-results-desktop.png)
+![TokenWise Per-Workload Breakdown — Desktop](docs/screenshots/m4-workloads-desktop.png)
+![TokenWise Optimization Results — Mobile](docs/screenshots/m4-results-mobile.png)
 
 ---
 
