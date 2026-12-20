@@ -109,3 +109,4 @@
 - **Day 3 Milestone 5 — Live Gemini Smoke Tests & Human Review Value (`2026-12-20`):**
   - *SDK runtime mismatch:* Calling `@google/genai@3.12.0` `ai.models.countTokens` with `config.systemInstruction` in Developer API mode threw synchronously (`only supported in Gemini Enterprise Agent Platform mode`), confirming why runtime smoke tests beat trusting `.d.ts` declarations alone.
   - *Real semantic nuance caught:* In live Scenario 2, Gemini accurately extracted all numeric fields and model IDs yet inferred `taskType: "chat"` instead of `"classification_extraction"` for `"Customer support triage"` — concrete evidence for keeping human draft review mandatory before deterministic cost optimization.
+  - *Billing accounting clarity:* Distinguished `$0.003783` `usageMetadata`-computed smoke-test spend from a full Google Cloud Billing invoice, and documented why scratch `countTokens` differed by `+1` token from `generateContent`.

@@ -43,9 +43,9 @@
 
 ---
 
-## Day 3 — 2026-12-19 *(Draft — Hours Pending Confirmation)*
+## Day 3 — 2026-12-19
 
-**Hours worked:** *[Pending user confirmation for 2026-12-19]*
+**Hours worked:** 7 hours
 
 **Shipped today:**
 - Completed `2026-12-19` Day 2 verification and closeout (Milestone 4 push/CI, Playwright desktop/mobile checks, KPI `@container` overflow fix, backtick removal, Lighthouse retries, `64`-test closeout, Day 2 `BUILD_LOG.md`).
@@ -60,9 +60,9 @@
 
 ---
 
-## Day 3 Follow-Up Verification — 2026-12-20 *(Draft — Hours Pending Confirmation)*
+## Day 3 Follow-Up Verification — 2026-12-20 *(Provisional — Day In Progress)*
 
-**Hours worked:** *[Pending user confirmation for 2026-12-20]*
+**Hours worked:** 5 hours so far *(provisional; combined 2026-12-19 + 2026-12-20 total so far: 12 hours)*
 
 **Shipped today:**
 - Verified Supabase connectivity and zero-write PostgREST checks after migration apply (`HTTP 403 / 42501` direct table denials, `HTTP 401` unauthenticated RPC denial, `HTTP 400 / P0001` RPC guard rejections).
