@@ -1,7 +1,7 @@
 # TokenWise — Test Suite Documentation (`TESTS.md`)
 
 **Test Runner:** Vitest `5.1.2` (`vitest.config.mts`)  
-**Current Total (Day 3 Milestone 4 Audit — `2026-12-19`):** **12 test files, 102 passing unit/integration tests**
+**Current Total (Day 3 Milestone 4 — `2026-12-20`):** **12 Vitest files, 114 passing unit/integration tests + 11 real PostgreSQL 16 integration checks (`scripts/verify-postgres-security.mjs`)**
 
 ---
 
@@ -151,9 +151,24 @@ npm run test:watch
 
 ---
 
-### 12. [tests/intake-security.test.ts](file:///d:/TokenWise-LLM%20Cost%20Optimizer/tests/intake-security.test.ts) — `9` tests (Day 3 Milestone 4 — Unit Tests w/ Test Double)
+### 12. [tests/intake-security.test.ts](file:///d:/TokenWise-LLM%20Cost%20Optimizer/tests/intake-security.test.ts) — `22` tests (Day 3 Milestone 4 — Unit Tests w/ Test Double)
 - **Purpose:** Tests server-only security configuration, bounded body streaming, trusted IP HMAC hashing, exact `BigInt` pico-USD billing bounds, feature gate (`INTAKE_ENABLED`), per-IP rate limiting (`5 req / 60s`, `Retry-After`, independent IPs, window expiry), atomic budget reservation/settlement/duplicate/overrun/rollover semantics, and fail-closed `503` behavior.
-- **Important limitation:** Uses `createInMemorySecurityStoreForTests` — **not** proof of PostgreSQL multi-instance transaction concurrency. Real PostgreSQL concurrency integration tests remain pending until a Supabase development database is configured locally.
+
+### 13. Real PostgreSQL 16 Integration & Concurrency Verification (`scripts/verify-postgres-security.mjs` — `2026-12-20`)
+- **Environment:** Disposable local Docker container (`postgres:16-alpine`, bound strictly to `127.0.0.1:54339`, removed immediately after verification; live Supabase spending records untouched).
+- **Verified checks (`11/11 PASS`):**
+  1. Supabase-compatible roles (`anon`, `authenticated`, `service_role`).
+  2. Exact migration `supabase/migrations/20261219000001_intake_security.sql` applied cleanly.
+  3. All `4` security tables (`intake_rate_limits`, `llm_daily_budget`, `llm_usage_events`, `llm_budget_guard`) exist with RLS enabled.
+  4. All `3` `SECURITY DEFINER` RPCs exist (`consume_intake_rate_limit`, `reserve_llm_daily_budget`, `settle_llm_daily_budget`).
+  5. Permission boundaries: `anon` and `authenticated` denied on all tables and RPCs; `service_role` denied direct table access and restricted to RPC execution.
+  6. Concurrent rate limiting (`10` parallel sessions, `p_limit = 5`) → exactly `5` allowed, `5` blocked with `retry_after_seconds >= 1`, independent client allowed.
+  7. Expired rate-limit bucket opportunistic cleanup verified.
+  8. Concurrent reservations near `$5.00` cap (`8` parallel × `$0.01` with `$0.02` left) → exactly `2` granted, `6` rejected (`budget_exceeded`).
+  9. Concurrent duplicate `request_id` (`6` parallel identical UUIDs) → `1` reserved, `5` `duplicate_request`, zero double-charge.
+  10. Idempotent settlement & exact `pico_usd` ledger reconciliation (`true|true`).
+  11. Pre-midnight UTC rollover settlement, persistent global overrun halt across UTC dates (`budget_halted`), and fail-closed RPC validation (`cap > $5`, invalid model, non-UTC date).
+- **Remaining limitation:** Live Gemini `countTokens` / thinking-token billing ceiling verification remains pending before enabling `INTAKE_ENABLED=true`.
 
 ## Planned Tests (Day 3 Milestone 5 & Days 4–5 — Not Implemented Yet)
 
