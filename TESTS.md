@@ -168,7 +168,7 @@ npm run test:watch
   9. Concurrent duplicate `request_id` (`6` parallel identical UUIDs) → `1` reserved, `5` `duplicate_request`, zero double-charge.
   10. Idempotent settlement & exact `pico_usd` ledger reconciliation (`true|true`).
   11. Pre-midnight UTC rollover settlement, persistent global overrun halt across UTC dates (`budget_halted`), and fail-closed RPC validation (`cap > $5`, invalid model, non-UTC date).
-- **Remaining limitation:** Live Gemini `countTokens` / thinking-token billing ceiling verification remains pending before enabling `INTAKE_ENABLED=true`.
+- **Remaining limitation:** Three capped live Gemini `3.5-flash-lite` smoke tests passed on `2026-12-20` (`$0.003783` total actual cost, `thoughtsTokenCount: 0`, `promptTokenCount = countTokens + 1`), and `d3-ai-review-live-replay.png` captured Scenario 3 rendered cleanly in `/calculator` (`0` console/hydration/page errors, `0 px` overflow, `leaksRawPrompt: false`). `INTAKE_ENABLED` remains `false` by default; `3` smoke tests do not guarantee universal future billing behavior.
 
 ## Planned Tests (Day 3 Milestone 5 & Days 4–5 — Not Implemented Yet)
 

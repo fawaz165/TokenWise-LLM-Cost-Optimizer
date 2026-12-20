@@ -29,7 +29,7 @@
   - Accessible `Manual entry` / `Describe with AI` tab switcher preserving existing workloads and results across switches.
   - Features a `4,000`-character textarea with live counter, privacy notice, three synthetic illustrative examples (populating text only, never auto-submitting), request cancellation, stale-response protection, and graceful manual fallback.
   - Includes editable draft review (`ExtractedWorkloadReview`) displaying `Supplied`, `Inferred`, `Missing`, `Needs confirmation`, and `Unsupported model` states with icons + text, conversion assumptions, `convertDraftToWorkload` validation, and explicit **Add extracted workloads** / **Replace existing workloads** / **Cancel** choices enforcing the `10`-workload cap.
-  - **Current limitation:** Live `POST /api/intake` remains intentionally disabled (`HTTP 503` `SERVICE_DISABLED`) until Day 3 Milestone 4 durable per-IP rate limiting and hard `$5/day` atomic budget enforcement are active. Manual entry works completely offline without credentials.
+  - **Current limitation:** Live `POST /api/intake` remains intentionally disabled by default (`INTAKE_ENABLED=false`, returning `HTTP 503 SERVICE_DISABLED`) even though Milestone 4 Supabase PostgreSQL security controls (`11/11` real PostgreSQL checks passed) and `3` capped live Gemini `3.5-flash-lite` smoke tests (`$0.003783` total actual cost) passed on `2026-12-20`. Enabling public traffic should wait until a native Google Cloud Gemini API spend cap is configured. Manual entry works completely offline without credentials.
 
 ---
 

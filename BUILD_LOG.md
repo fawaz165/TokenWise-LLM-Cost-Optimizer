@@ -40,3 +40,33 @@
 **Tomorrow:** Complete outstanding browser verification, responsive UI fixes and Lighthouse testing, then implement natural-language workload intake and API security.
 
 > **Note for Day 3 Build Log:** Verification and closeout work completed on `2026-12-19` (Milestone 4 push/CI, isolated headless Chrome/Playwright verification, screenshots, KPI overflow fix, backtick removal, Lighthouse retries, `64`-test closeout, and Day 2 docs closeout) is logged separately under `2026-12-19` in [DEVLOG.md](file:///d:/TokenWise-LLM%20Cost%20Optimizer/DEVLOG.md) and will be accounted for with Day 3's confirmed working hours.
+
+---
+
+## Day 3 — 2026-12-19 *(Draft — Hours Pending Confirmation)*
+
+**Hours worked:** *[Pending user confirmation for 2026-12-19]*
+
+**Shipped today:**
+- Completed `2026-12-19` Day 2 verification and closeout (Milestone 4 push/CI, Playwright desktop/mobile checks, KPI `@container` overflow fix, backtick removal, Lighthouse retries, `64`-test closeout, Day 2 `BUILD_LOG.md`).
+- Day 3 Milestone 1: Integrated official `@google/genai@3.12.0` (`gemini-3.5-flash-lite`, `ThinkingLevel.MINIMAL`, `retryOptions.attempts = 1`, strict Zod draft schema, disabled `HTTP 503` endpoint).
+- Day 3 Milestone 2 & Audit Fix: Added deterministic normalization (`intake-normalization.ts`), catalog resolution, strict provenance disjointness checks, prompt-injection framing, and restored `DEVLOG.md`/`RETRO.md` history.
+- Day 3 Milestone 3 & Audit Fix: Built `/calculator` natural-language intake UI (`WorkloadInputMode`, `NaturalLanguageIntake`, `ExtractedWorkloadReview`, `IntakeErrorNotice`), client-safe adapter (`intake-client.ts`), behavioral helpers (`intake-workflow.ts`), and captured desktop/mobile/fallback/mocked screenshots.
+- Day 3 Milestone 4 & Audit Fix: Added Supabase PostgreSQL security migration (`supabase/migrations/20261219000001_intake_security.sql`), `@supabase/supabase-js@2.120.1`, trusted HMAC IP hashing, bounded body streaming, atomic fixed-window rate limiting (`5 req / 60s`), `$5/day` atomic budget reservation/settlement, persistent global overrun halt (`llm_budget_guard`), and `114` passing Vitest tests across `12` files.
+
+**Learned:** SDK TypeScript declarations do not guarantee runtime billing behavior. Separating extraction provenance from deterministic validation and keeping live endpoints gated until security controls are verified prevents costly mistakes.
+
+**Stuck on:** Overwritten doc history caught during audit, provenance edge cases, unconditional proxy header trust, and offline sandbox registry/network blocks.
+
+---
+
+## Day 3 Follow-Up Verification — 2026-12-20 *(Draft — Hours Pending Confirmation)*
+
+**Hours worked:** *[Pending user confirmation for 2026-12-20]*
+
+**Shipped today:**
+- Verified Supabase connectivity and zero-write PostgREST checks after migration apply (`HTTP 403 / 42501` direct table denials, `HTTP 401` unauthenticated RPC denial, `HTTP 400 / P0001` RPC guard rejections).
+- Ran `11/11` real PostgreSQL 16 integration & concurrency checks via [`scripts/verify-postgres-security.mjs`](file:///d:/TokenWise-LLM%20Cost%20Optimizer/scripts/verify-postgres-security.mjs) in a disposable Docker container (removed cleanly afterward), pushed `f2b3f3d` and `fa4a2d4`, and verified GitHub Actions CI run `50597208946` succeeded.
+- Verified official Gemini billing docs (`maxOutputTokens` combined pool, alerts vs native spend caps) and executed `3` capped live `gemini-3.5-flash-lite` smoke tests (`$0.003783` total actual spend, `thoughtsTokenCount: 0`, `countTokens + 1` input overhead), plus isolated headless Chrome E2E replay screenshot (`d3-ai-review-live-replay.png`).
+
+**Tomorrow (Day 4):** Recharts results visualizations, Supabase saved reports, public `/r/[slug]` sharing URLs, dynamic OG images, and Resend email delivery.
