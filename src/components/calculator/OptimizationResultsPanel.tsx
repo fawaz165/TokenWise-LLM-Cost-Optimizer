@@ -19,6 +19,7 @@ import { formatPicoUsdForDisplay } from "@/lib/engine/precision";
 import type { PortfolioOptimizationResult } from "@/types/optimization";
 import { Badge } from "@/components/ui/Badge";
 import { MeterlineCtaCard } from "./MeterlineCtaCard";
+import { SaveAndSharePanel } from "./SaveAndSharePanel";
 import { SavingsCharts } from "./SavingsCharts";
 import { WorkloadResultCard } from "./WorkloadResultCard";
 
@@ -581,6 +582,8 @@ export function OptimizationResultsPanel({
           </section>
 
           <SavingsCharts result={result} />
+
+          <SaveAndSharePanel result={result} />
 
           <MeterlineCtaCard result={result} />
         </>
