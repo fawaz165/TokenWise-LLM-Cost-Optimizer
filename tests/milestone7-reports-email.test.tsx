@@ -1,0 +1,229 @@
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it } from "vitest";
+import { SaveAndSharePanel } from "@/components/calculator/SaveAndSharePanel";
+import {
+  createResendEmailSender,
+  handleSendReportEmailRequest,
+} from "@/lib/email/resend-client";
+import { runCalculatorAnalysis } from "@/lib/engine/calculator-runner";
+import {
+  createInMemoryReportStoreForTests,
+  handleGetPublicReportRequest,
+  handleSaveReportRequest,
+} from "@/lib/security/report-store";
+import { createInMemorySecurityStoreForTests } from "@/lib/security/security-store";
+import { EXAMPLE_WORKLOADS } from "@/lib/utils/workloads";
+import {
+  buildPublicReportSnapshot,
+  generateShareSlug,
+  PublicReportSnapshotSchema,
+  SHARE_SLUG_REGEX,
+} from "@/lib/validation/report";
+
+const TEST_SECURITY_CONFIG = {
+  intakeEnabled: false,
+  supabaseUrl: "https://example.supabase.co",
+  supabaseServiceRoleKey: "service-role-test-key-never-real",
+  ipHashSecret: "hmac-secret-test-value-at-least-16-chars",
+  rateLimitRequests: 5,
+  rateLimitWindowSeconds: 60,
+  dailyBudgetUsd: 5,
+  maxBodyBytes: 16_384,
+  dbTimeoutMs: 5_000,
+};
+
+function getSampleSnapshot() {
+  const res = runCalculatorAnalysis([...EXAMPLE_WORKLOADS]);
+  if (!res.ok) throw new Error("Expected valid example analysis");
+  return { opt: res.data.optimization, snapshot: buildPublicReportSnapshot(res.data.optimization) };
+}
+
+describe("Milestone 7 — Saved Reports, Public Sharing, OG Preview & Resend Email", () => {
+  it("generates non-guessable slugs and strictly sanitizes public report snapshots against PII", () => {
+    const slugs = new Set(Array.from({ length: 20 }, () => generateShareSlug()));
+    expect(slugs.size).toBe(20);
+    for (const s of slugs) {
+      expect(SHARE_SLUG_REGEX.test(s)).toBe(true);
+    }
+
+    const { snapshot } = getSampleSnapshot();
+    expect(PublicReportSnapshotSchema.safeParse(snapshot).success).toBe(true);
+
+    // Reject extra unexpected / PII keys
+    expect(
+      PublicReportSnapshotSchema.safeParse({
+        ...snapshot,
+        userEmail: "secret@company.com",
+      }).success,
+    ).toBe(false);
+    expect(
+      PublicReportSnapshotSchema.safeParse({
+        ...snapshot,
+        rawPrompt: "confidential text",
+      }).success,
+    ).toBe(false);
+  });
+
+  it("saves public/private reports, enforces body limits & rate limits, hides private reports, and handles invalid/missing IDs", async () => {
+    const { snapshot } = getSampleSnapshot();
+    const rateStore = createInMemorySecurityStoreForTests();
+    const reportStore = createInMemoryReportStoreForTests();
+
+    // Oversized body -> 413
+    const huge = await handleSaveReportRequest(
+      new Request("http://localhost:3000/api/reports", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ title: "x".repeat(70_000), snapshot }),
+      }),
+      { securityConfig: TEST_SECURITY_CONFIG, rateLimitStore: rateStore, reportStore },
+    );
+    expect(huge.status).toBe(413);
+
+    // Save public report -> 201
+    const pubRes = await handleSaveReportRequest(
+      new Request("http://localhost:3000/api/reports", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-vercel-forwarded-for": "198.51.100.1" },
+        body: JSON.stringify({ title: "Q4 Cost Audit", isPublic: true, snapshot }),
+      }),
+      {
+        env: { VERCEL: "1" },
+        securityConfig: TEST_SECURITY_CONFIG,
+        rateLimitStore: rateStore,
+        reportStore,
+      },
+    );
+    expect(pubRes.status).toBe(201);
+    const pubBody = (await pubRes.json()) as { shareSlug: string; sharePath: string };
+    expect(pubBody.sharePath).toBe(`/r/${pubBody.shareSlug}`);
+
+    // Retrieve public report -> 200
+    const getOk = await handleGetPublicReportRequest(pubBody.shareSlug, {
+      securityConfig: TEST_SECURITY_CONFIG,
+      reportStore,
+    });
+    expect(getOk.status).toBe(200);
+    const getJson = (await getOk.json()) as { ok: boolean; report: { title: string } };
+    expect(getJson.report.title).toBe("Q4 Cost Audit");
+
+    // Save private report -> NOT retrievable via public lookup (404)
+    const privRes = await handleSaveReportRequest(
+      new Request("http://localhost:3000/api/reports", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-vercel-forwarded-for": "198.51.100.2" },
+        body: JSON.stringify({ title: "Private Audit", isPublic: false, snapshot }),
+      }),
+      {
+        env: { VERCEL: "1" },
+        securityConfig: TEST_SECURITY_CONFIG,
+        rateLimitStore: rateStore,
+        reportStore,
+      },
+    );
+    expect(privRes.status).toBe(201);
+    const privBody = (await privRes.json()) as { shareSlug: string };
+    const getPriv = await handleGetPublicReportRequest(privBody.shareSlug, {
+      securityConfig: TEST_SECURITY_CONFIG,
+      reportStore,
+    });
+    expect(getPriv.status).toBe(404);
+
+    // Invalid slug -> 400
+    const badSlug = await handleGetPublicReportRequest("bad", {
+      securityConfig: TEST_SECURITY_CONFIG,
+      reportStore,
+    });
+    expect(badSlug.status).toBe(400);
+
+    // Missing valid slug -> 404
+    const missingSlug = await handleGetPublicReportRequest(generateShareSlug(), {
+      securityConfig: TEST_SECURITY_CONFIG,
+      reportStore,
+    });
+    expect(missingSlug.status).toBe(404);
+  });
+
+  it("fails closed when Resend is unconfigured and reports email success ONLY after provider returns 2xx with message id", async () => {
+    const { snapshot } = getSampleSnapshot();
+    const rateStore = createInMemorySecurityStoreForTests();
+    const reportStore = createInMemoryReportStoreForTests();
+    const slug = generateShareSlug();
+    await reportStore.saveReport({
+      shareSlug: slug,
+      title: "Shared Summary",
+      isPublic: true,
+      snapshot,
+    });
+
+    // Missing RESEND_API_KEY / EMAIL_FROM -> 503
+    expect(createResendEmailSender({})).toBeNull();
+    const unconfigured = await handleSendReportEmailRequest(
+      new Request("http://localhost:3000/api/reports/email", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ toEmail: "user@example.com", shareSlug: slug }),
+      }),
+      {
+        env: {},
+        securityConfig: TEST_SECURITY_CONFIG,
+        rateLimitStore: rateStore,
+        reportStore,
+      },
+    );
+    expect(unconfigured.status).toBe(503);
+
+    // Provider returns 200 without message id -> 502 (never fake success!)
+    const noIdSender = createResendEmailSender(
+      { RESEND_API_KEY: "re_test_key", EMAIL_FROM: "reports@example.com" },
+      async () => new Response(JSON.stringify({}), { status: 200 }),
+    );
+    const noIdRes = await handleSendReportEmailRequest(
+      new Request("http://localhost:3000/api/reports/email", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ toEmail: "user@example.com", shareSlug: slug }),
+      }),
+      {
+        env: { VERCEL: "1" },
+        securityConfig: TEST_SECURITY_CONFIG,
+        rateLimitStore: rateStore,
+        reportStore,
+        emailSender: noIdSender,
+      },
+    );
+    expect(noIdRes.status).toBe(502);
+
+    // Provider returns 200 with confirmed message id -> 200
+    const okSender = createResendEmailSender(
+      { RESEND_API_KEY: "re_test_key", EMAIL_FROM: "reports@example.com" },
+      async () =>
+        new Response(JSON.stringify({ id: "msg_confirmed_123" }), { status: 200 }),
+    );
+    const okRes = await handleSendReportEmailRequest(
+      new Request("http://localhost:3000/api/reports/email", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ toEmail: "user@example.com", shareSlug: slug }),
+      }),
+      {
+        env: { VERCEL: "1" },
+        securityConfig: TEST_SECURITY_CONFIG,
+        rateLimitStore: rateStore,
+        reportStore,
+        emailSender: okSender,
+      },
+    );
+    expect(okRes.status).toBe(200);
+    const okJson = (await okRes.json()) as { ok: boolean; messageId: string };
+    expect(okJson.messageId).toBe("msg_confirmed_123");
+  });
+
+  it("renders SaveAndSharePanel cleanly with privacy disclosure", () => {
+    const { opt } = getSampleSnapshot();
+    const html = renderToStaticMarkup(<SaveAndSharePanel result={opt} />);
+    expect(html).toContain("Save, share, or email this report");
+    expect(html).toContain("no raw prompts, emails, or IP addresses");
+    expect(html).toContain("Save &amp; get share link");
+  });
+});

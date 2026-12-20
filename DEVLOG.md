@@ -337,3 +337,14 @@ Re-verified all `21` models across all `6` providers against official provider d
 - Created `src/lib/validation/lead.ts`, `supabase/migrations/20261220000001_leads.sql`, `src/lib/security/lead-store.ts`, `src/app/api/leads/route.ts`, and `src/components/calculator/MeterlineCtaCard.tsx` with bounded body streaming (`8 KiB`), persistent per-IP rate limiting, explicit consent checkbox, and fail-closed `503` handling.
 - Caught a subtle signature mismatch in `tests/milestone6-charts-leads.test.tsx`: `f2b3f3d` updated `extractTrustedClientIp(headers, onVercel)` to require `env.VERCEL === "1"`. Passed `env.VERCEL === "1"` in `lead-store.ts` and updated the unit test (`118` passing tests across `13` files).
 - Verified in isolated headless Chrome (`verify-m6.mjs`): `4` rendered Recharts SVGs, `0 px` desktop/mobile overflow, `0` console/page/hydration errors, and captured `d4-charts-cta-desktop.png` and `d4-charts-cta-mobile.png`. `INTAKE_ENABLED` remains `false`; `20261220000001_leads.sql` has not been applied to live Supabase yet.
+
+### Day 4 Milestone 7 — Saved Reports, Public Sharing, Email & OG Previews (`2026-12-20`)
+- Pushed Milestone 6 (`d4fc4a8`) to `origin/main` and confirmed GitHub Actions CI run `50604548806` succeeded.
+- Audited `20261220000001_leads.sql` (no `DROP`/`TRUNCATE`/`DELETE`, RLS deny-all, `SECURITY DEFINER` with `set search_path = ''`, compatible with `consume_intake_rate_limit`); automatic backup & live SQL execution remain pending manual run in Supabase Dashboard SQL Editor.
+- Implemented Milestone 7 across focused local commits (not pushed yet):
+  - `f7ce43f` — `supabase/migrations/20261220000002_reports.sql`, `src/lib/validation/report.ts`, `src/lib/security/report-store.ts`.
+  - `da7b423` — `src/app/api/reports/route.ts`, `src/app/api/reports/[slug]/route.ts`, `src/lib/email/resend-client.ts`, `src/app/api/reports/email/route.ts`.
+  - `53bac70` — `src/app/r/[slug]/page.tsx`, `src/app/r/[slug]/opengraph-image.tsx`, `src/components/calculator/SaveAndSharePanel.tsx`, `.env.example`, and `OptimizationResultsPanel.tsx`.
+- Added `tests/milestone7-reports-email.test.tsx` (`122` passing tests across `14` files). Full `lint`, `typecheck`, `test`, and production `build` passed cleanly.
+- Verified `/api/reports/bad` (`400`), dynamic OG image (`200 image/png`), and `SaveAndSharePanel` desktop layout (`verify-m7.mjs`, `0 px` overflow, `0` page/hydration errors, screenshot `d4-share-panel-desktop.png`).
+- `20261220000001_leads.sql` and `20261220000002_reports.sql` are not yet applied to live Supabase; `RESEND_API_KEY` / `EMAIL_FROM` are not yet configured locally; `INTAKE_ENABLED` remains `false`; `$0.00` spent on Milestone 7.

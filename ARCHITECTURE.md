@@ -47,8 +47,11 @@ Day 1 establishes a cleanly layered Next.js App Router application with zero ext
 - **Day 4 Milestone 6 — Savings Visualizations & Meterline Lead Capture (Implemented):**
   - `src/lib/engine/chart-data.ts` + `src/components/calculator/SavingsCharts.tsx`: Pure visualization adapter feeding responsive Recharts `BarChart` views strictly from `PortfolioOptimizationResult` (zero duplicated financial math; separate 20% committed-capacity scenario excluded from strategy bars).
   - `src/lib/validation/lead.ts`, `src/lib/security/lead-store.ts`, `src/app/api/leads/route.ts`, `src/components/calculator/MeterlineCtaCard.tsx`, and `supabase/migrations/20261220000001_leads.sql`: Validated lead capture with bounded body reader (`8 KiB`), `extractTrustedClientIp(headers, env.VERCEL === "1")`, persistent per-IP rate limiting (`consume_intake_rate_limit`), RLS deny-all `lead_captures` table, and `SECURITY DEFINER` RPC `record_lead_capture`. Fails closed with `503` until the migration is applied.
-- **Day 4 Milestone 7 — Saved Reports, Public Sharing, Email & OG Images (Planned):**
-  - Interactive Recharts breakdown visualizations, Supabase PostgreSQL report storage (`reports` table with unique public slug), dynamic Open Graph images (`next/og` `ImageResponse`), and Resend transactional email delivery.
+- **Day 4 Milestone 7 — Saved Reports, Public Sharing, Email & OG Images (Implemented):**
+  - `supabase/migrations/20261220000002_reports.sql` creates `public.saved_reports` (RLS deny-all, `SECURITY DEFINER` RPCs `save_public_report` and `get_public_report_by_slug` returning public rows only).
+  - `src/lib/validation/report.ts` + `src/lib/security/report-store.ts` enforce `144`-bit `share_slug` entropy and strict PII-free `PublicReportSnapshotSchema` allowlist.
+  - `src/app/api/reports/route.ts`, `src/app/api/reports/[slug]/route.ts`, `src/lib/email/resend-client.ts`, and `src/app/api/reports/email/route.ts` provide bounded, rate-limited APIs and server-only Resend delivery (succeeds only on HTTP 2xx + message `id`).
+  - `src/app/r/[slug]/page.tsx`, `src/app/r/[slug]/opengraph-image.tsx`, and `src/components/calculator/SaveAndSharePanel.tsx` deliver public sharing, dynamic `ImageResponse` OG cards, and copy/email controls.
 - **Day 5 — Abuse Protection & Production Deployment:**
   - Database-backed IP/session rate limiting, daily LLM spend cap enforcement (`DAILY_LLM_BUDGET_USD`), mobile Lighthouse optimization, and Vercel deployment.
 

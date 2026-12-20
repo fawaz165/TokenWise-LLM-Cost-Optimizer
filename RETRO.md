@@ -112,3 +112,6 @@
   - *Billing accounting clarity:* Distinguished `$0.003783` `usageMetadata`-computed smoke-test spend from a full Google Cloud Billing invoice, and documented why scratch `countTokens` differed by `+1` token from `generateContent`.
 - **Day 4 Milestone 6 — Recharts Integration & IP Helper Drift (`2026-12-20`):**
   - *Test-caught contract mismatch:* Our new `POST /api/leads` rate-limit test returned `429` instead of `503` on the final independent-IP check because `lead-store.ts` omitted the second `onVercel` boolean parameter added in `f2b3f3d` to `extractTrustedClientIp(headers, onVercel)`. Passing `env.VERCEL === "1"` aligned lead capture with the hardened intake IP trust model.
+- **Day 4 Milestone 7 — Strict Snapshot Sanitization & Fail-Closed Integrations (`2026-12-20`):**
+  - *Zero-dependency Resend REST adapter:* Used native `fetch` with explicit `response.ok && typeof body.id === "string"` verification so TokenWise never claims an email was sent unless Resend returns a confirmed message ID, and cleanly degrades to share links when credentials are absent.
+  - *Privacy-first sharing:* Built an explicit allowlist `PublicReportSnapshotSchema` (`.strict()`) so accidental fields like `userEmail` or `rawPrompt` are rejected before reaching PostgreSQL or public `/r/[slug]` pages.

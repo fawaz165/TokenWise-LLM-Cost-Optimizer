@@ -1,7 +1,7 @@
 # TokenWise — Test Suite Documentation (`TESTS.md`)
 
 **Test Runner:** Vitest `5.1.2` (`vitest.config.mts`)  
-**Current Total (Day 4 Milestone 6 — `2026-12-20`):** **13 Vitest files, 118 passing unit/integration tests + 11 real PostgreSQL 16 integration checks (`scripts/verify-postgres-security.mjs`)**
+**Current Total (Day 4 Milestone 7 — `2026-12-20`):** **14 Vitest files, 122 passing unit/integration tests + 11 real PostgreSQL 16 integration checks (`scripts/verify-postgres-security.mjs`)**
 
 ---
 
@@ -174,8 +174,12 @@ npm run test:watch
 - **Purpose:** Tests pure chart data transformation directly from `PortfolioOptimizationResult`, accessible SSR rendering of `SavingsCharts` (including zero-savings fallback) and `MeterlineCtaCard`, strict `LeadCaptureSchema` bounds, and `POST /api/leads` (`413` oversized body, `400` invalid email, `429` rate limit with `Retry-After`, `201` mocked persistence, and fail-closed `503`).
 - **Browser verification (`verify-m6.mjs`):** Verified `/calculator` desktop (`1280x800`) and mobile (`375x812`) with `4` rendered Recharts SVGs, `0 px` horizontal overflow, `0` console errors, `0` page errors, and `0` hydration warnings. Screenshots saved at `docs/screenshots/d4-charts-cta-desktop.png` and `docs/screenshots/d4-charts-cta-mobile.png`.
 
-## Planned Tests (Day 4 Milestone 7 & Day 5 — Not Implemented Yet)
+### 15. [tests/milestone7-reports-email.test.tsx](file:///d:/TokenWise-LLM%20Cost%20Optimizer/tests/milestone7-reports-email.test.tsx) — `4` tests (Day 4 Milestone 7)
+- **Purpose:** Tests `144`-bit slug uniqueness/regex, strict `PublicReportSnapshotSchema` PII rejection (`userEmail`, `rawPrompt`), `POST /api/reports` (`413`, `201`), `GET /api/reports/[slug]` (`200` public, `404` private/missing, `400` invalid slug), Resend email delivery (`503` unconfigured, `502` missing message ID, `200` confirmed provider ID), and `SaveAndSharePanel` SSR rendering.
+- **Browser & endpoint check (`verify-m7.mjs`):** Confirmed `/api/reports/bad` → `400`, `/r/.../opengraph-image` → `200` (`image/png`), `0 px` desktop overflow, `0` page/hydration errors, and captured `docs/screenshots/d4-share-panel-desktop.png`.
 
-- **Day 4 (Milestone 7):** Saved reports, public `/r/[slug]` lookup isolation, Resend email delivery, and dynamic OG image generation tests.
+## Planned Tests (Day 5 — Not Implemented Yet)
+
+- Live end-to-end verification after applying `20261220000001_leads.sql` & `20261220000002_reports.sql`, optional live Resend smoke test, Vercel deployment check, and final mobile Lighthouse `85+` optimization pass.
 - **Days 4–5 — Report API & Rate-Limit Tests:**
   - Report persistence, unique public slug lookup, and rate-limit/budget guard enforcement.

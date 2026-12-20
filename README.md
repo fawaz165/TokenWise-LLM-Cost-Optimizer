@@ -12,7 +12,7 @@
 
 ---
 
-## Current Functionality (Days 1–3 + Day 4 Milestone 6 Implemented)
+## Current Functionality (Days 1–4 Milestones 6–7 Implemented)
 
 - **Responsive Fintech SaaS Landing Page (`/`):**
   - Ten-section layout covering hero, reproducible engine-generated illustrative workload breakdown (`EXAMPLE_WORKLOADS[0]`), six provider categories (no official partnerships claimed), overspend problem analysis, three-step workflow, five optimization strategies, privacy & transparency commitments, accessible five-item FAQ accordion, and final CTA/footer.
@@ -33,6 +33,9 @@
 - **Savings Visualizations & Meterline CTA (Day 4 Milestone 6):**
   - Responsive Recharts bar charts (`SavingsCharts.tsx`, `src/lib/engine/chart-data.ts`) compare current vs. optimized monthly spend per workload and display reconciled incremental strategy savings directly from the deterministic optimization engine.
   - Dark-slate Meterline conversion card (`MeterlineCtaCard.tsx`) with Zod-validated lead capture (`POST /api/leads`), bounded body streaming (`8 KiB`), persistent per-IP rate limiting (`5 req / 60s`), and fail-closed `503` handling. Requires applying `supabase/migrations/20261220000001_leads.sql` before live lead storage is active.
+- **Saved Reports, Public Sharing, Email & OG Previews (Day 4 Milestone 7):**
+  - Cryptographic non-guessable share slugs (`144`-bit base64url) backed by `supabase/migrations/20261220000002_reports.sql` (`saved_reports` RLS deny-all + `save_public_report` / `get_public_report_by_slug` RPCs).
+  - Explicitly sanitized, PII-free snapshots (`PublicReportSnapshotSchema`), read-only `/r/[slug]` share page, dynamic `1200x630` `ImageResponse` Open Graph preview (`/r/[slug]/opengraph-image`), and optional server-only Resend email delivery (`POST /api/reports/email`, fails closed with `503` when `RESEND_API_KEY` / `EMAIL_FROM` are absent).
 
 ---
 
