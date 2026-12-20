@@ -1,7 +1,7 @@
 # TokenWise — Test Suite Documentation (`TESTS.md`)
 
 **Test Runner:** Vitest `5.1.2` (`vitest.config.mts`)  
-**Current Total (Day 3 Milestone 4 — `2026-12-20`):** **12 Vitest files, 114 passing unit/integration tests + 11 real PostgreSQL 16 integration checks (`scripts/verify-postgres-security.mjs`)**
+**Current Total (Day 4 Milestone 6 — `2026-12-20`):** **13 Vitest files, 118 passing unit/integration tests + 11 real PostgreSQL 16 integration checks (`scripts/verify-postgres-security.mjs`)**
 
 ---
 
@@ -170,8 +170,12 @@ npm run test:watch
   11. Pre-midnight UTC rollover settlement, persistent global overrun halt across UTC dates (`budget_halted`), and fail-closed RPC validation (`cap > $5`, invalid model, non-UTC date).
 - **Remaining limitation:** Three capped live Gemini `3.5-flash-lite` smoke tests passed on `2026-12-20` (`$0.003783` total actual cost, `thoughtsTokenCount: 0`, `promptTokenCount = countTokens + 1`), and `d3-ai-review-live-replay.png` captured Scenario 3 rendered cleanly in `/calculator` (`0` console/hydration/page errors, `0 px` overflow, `leaksRawPrompt: false`). `INTAKE_ENABLED` remains `false` by default; `3` smoke tests do not guarantee universal future billing behavior.
 
-## Planned Tests (Day 3 Milestone 5 & Days 4–5 — Not Implemented Yet)
+### 14. [tests/milestone6-charts-leads.test.tsx](file:///d:/TokenWise-LLM%20Cost%20Optimizer/tests/milestone6-charts-leads.test.tsx) — `4` tests (Day 4 Milestone 6)
+- **Purpose:** Tests pure chart data transformation directly from `PortfolioOptimizationResult`, accessible SSR rendering of `SavingsCharts` (including zero-savings fallback) and `MeterlineCtaCard`, strict `LeadCaptureSchema` bounds, and `POST /api/leads` (`413` oversized body, `400` invalid email, `429` rate limit with `Retry-After`, `201` mocked persistence, and fail-closed `503`).
+- **Browser verification (`verify-m6.mjs`):** Verified `/calculator` desktop (`1280x800`) and mobile (`375x812`) with `4` rendered Recharts SVGs, `0 px` horizontal overflow, `0` console errors, `0` page errors, and `0` hydration warnings. Screenshots saved at `docs/screenshots/d4-charts-cta-desktop.png` and `docs/screenshots/d4-charts-cta-mobile.png`.
 
-- **Day 3 (Milestone 5):** Real PostgreSQL concurrency test against isolated Supabase dev DB (when credentials provided), optional live Gemini smoke tests (only with explicit approval & credentials), and final Day 3 closeout verification.
+## Planned Tests (Day 4 Milestone 7 & Day 5 — Not Implemented Yet)
+
+- **Day 4 (Milestone 7):** Saved reports, public `/r/[slug]` lookup isolation, Resend email delivery, and dynamic OG image generation tests.
 - **Days 4–5 — Report API & Rate-Limit Tests:**
   - Report persistence, unique public slug lookup, and rate-limit/budget guard enforcement.

@@ -12,7 +12,7 @@
 
 ---
 
-## Current Functionality (Day 1 + Day 2 + Day 3 Milestones 1–3 Implemented)
+## Current Functionality (Days 1–3 + Day 4 Milestone 6 Implemented)
 
 - **Responsive Fintech SaaS Landing Page (`/`):**
   - Ten-section layout covering hero, reproducible engine-generated illustrative workload breakdown (`EXAMPLE_WORKLOADS[0]`), six provider categories (no official partnerships claimed), overspend problem analysis, three-step workflow, five optimization strategies, privacy & transparency commitments, accessible five-item FAQ accordion, and final CTA/footer.
@@ -30,6 +30,9 @@
   - Features a `4,000`-character textarea with live counter, privacy notice, three synthetic illustrative examples (populating text only, never auto-submitting), request cancellation, stale-response protection, and graceful manual fallback.
   - Includes editable draft review (`ExtractedWorkloadReview`) displaying `Supplied`, `Inferred`, `Missing`, `Needs confirmation`, and `Unsupported model` states with icons + text, conversion assumptions, `convertDraftToWorkload` validation, and explicit **Add extracted workloads** / **Replace existing workloads** / **Cancel** choices enforcing the `10`-workload cap.
   - **Current limitation:** Live `POST /api/intake` remains intentionally disabled by default (`INTAKE_ENABLED=false`, returning `HTTP 503 SERVICE_DISABLED`) even though Milestone 4 Supabase PostgreSQL security controls (`11/11` real PostgreSQL checks passed) and `3` capped live Gemini `3.5-flash-lite` smoke tests (`$0.003783` total actual cost) passed on `2026-12-20`. Enabling public traffic should wait until a native Google Cloud Gemini API spend cap is configured. Manual entry works completely offline without credentials.
+- **Savings Visualizations & Meterline CTA (Day 4 Milestone 6):**
+  - Responsive Recharts bar charts (`SavingsCharts.tsx`, `src/lib/engine/chart-data.ts`) compare current vs. optimized monthly spend per workload and display reconciled incremental strategy savings directly from the deterministic optimization engine.
+  - Dark-slate Meterline conversion card (`MeterlineCtaCard.tsx`) with Zod-validated lead capture (`POST /api/leads`), bounded body streaming (`8 KiB`), persistent per-IP rate limiting (`5 req / 60s`), and fail-closed `503` handling. Requires applying `supabase/migrations/20261220000001_leads.sql` before live lead storage is active.
 
 ---
 
