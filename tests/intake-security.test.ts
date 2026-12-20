@@ -584,12 +584,47 @@ describe("Milestone 4 audit regressions", () => {
     expect(extractTrustedClientIp(headers, true).rawIp).toBe("2001:db8::1");
   });
 
-  it("blocks real providers even with the intake flag on", async () => {
-    const response = await handleSecureIntakeRequest(makeJsonRequest({ description: "Valid workload" }), {
-      securityConfig: BASE_SECURITY_CONFIG, intakeConfig: BASE_INTAKE_CONFIG,
-      securityStore: createInMemorySecurityStoreForTests(),
-    });
-    expect(response.status).toBe(503);
+  it("wires production Gemini client by default, fails closed when countTokens fails, and enforces $0.3248128 reservation cap", async () => {
+    // 1. Default client fail-closed when upstream :countTokens is unavailable
+    const fetchFail = vi.fn(async () => new Response("Unavailable", { status: 503 }));
+    vi.stubGlobal("fetch", fetchFail);
+    try {
+      const failRes = await handleSecureIntakeRequest(
+        makeJsonRequest({ description: "Valid workload" }),
+        {
+          securityConfig: BASE_SECURITY_CONFIG,
+          intakeConfig: BASE_INTAKE_CONFIG,
+          securityStore: createInMemorySecurityStoreForTests(),
+        },
+      );
+      expect(failRes.status).toBe(503);
+      expect(fetchFail).toHaveBeenCalledOnce();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+
+    // 2. Exact max reservation calculation (MODEL_INPUT_TOKEN_LIMIT * $0.30/1M + 4096 * $2.50/1M = $0.3248128)
+    const store = createInMemorySecurityStoreForTests();
+    let capturedReserve = 0n;
+    const spyStore: IntakeSecurityStore = {
+      ...store,
+      async reserveDailyBudget(params) {
+        capturedReserve = params.reservePicoUsd;
+        return store.reserveDailyBudget(params);
+      },
+    };
+    const llm = makeMockLlmClient();
+    const okRes = await handleSecureIntakeRequest(
+      makeJsonRequest({ description: "Valid workload" }),
+      {
+        securityConfig: BASE_SECURITY_CONFIG,
+        intakeConfig: BASE_INTAKE_CONFIG,
+        securityStore: spyStore,
+        llmClient: llm.client,
+      },
+    );
+    expect(okRes.status).toBe(200);
+    expect(capturedReserve).toBe(324_812_800_000n);
   });
 
   it("records an overrun even when the response is malformed", async () => {

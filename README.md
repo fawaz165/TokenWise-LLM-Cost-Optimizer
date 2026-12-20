@@ -35,7 +35,8 @@
   - Dark-slate Meterline conversion card (`MeterlineCtaCard.tsx`) with Zod-validated lead capture (`POST /api/leads`), bounded body streaming (`8 KiB`), persistent per-IP rate limiting (`5 req / 60s`), and fail-closed `503` handling. Requires applying `supabase/migrations/20261220000001_leads.sql` before live lead storage is active.
 - **Saved Reports, Public Sharing, Email & OG Previews (Day 4 Milestone 7):**
   - Cryptographic non-guessable share slugs (`144`-bit base64url) backed by `supabase/migrations/20261220000002_reports.sql` (`saved_reports` RLS deny-all + `save_public_report` / `get_public_report_by_slug` RPCs).
-  - Explicitly sanitized, PII-free snapshots (`PublicReportSnapshotSchema`), read-only `/r/[slug]` share page, dynamic `1200x630` `ImageResponse` Open Graph preview (`/r/[slug]/opengraph-image`), and optional server-only Resend email delivery (`POST /api/reports/email`, fails closed with `503` when `RESEND_API_KEY` / `EMAIL_FROM` are absent).
+  - Explicitly sanitized, PII-free snapshots (`PublicReportSnapshotSchema`), read-only `/r/[slug]` share page, dynamic `1200x630` `ImageResponse` Open Graph preview (`/r/[slug]/opengraph-image`), and server-only Resend email delivery (`POST /api/reports/email`, fails closed with `503` when `RESEND_API_KEY` / `EMAIL_FROM` are absent).
+  - **Resend recipient restriction:** Verified live against Vercel on `2026-12-20` (`HTTP 200`, Resend message ID `01a292e5-a61d-7d97-881a-2bbc8cad9b26`, confirmed inbox delivery). On Resend's free tier without a verified custom sending domain (`onboarding@resend.dev`), Resend only permits sending emails to the Resend account owner's registered email address; evaluators can still save and open public `/r/[slug]` links universally without a custom domain.
 
 ---
 

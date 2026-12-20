@@ -2,7 +2,10 @@ import { randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
 import { loadIntakeConfig, type IntakeConfig } from "@/lib/ai/config";
 import { IntakeError } from "@/lib/ai/errors";
-import type { IntakeLlmClient } from "@/lib/ai/gemini-client";
+import {
+  createGeminiIntakeClient,
+  type IntakeLlmClient,
+} from "@/lib/ai/gemini-client";
 import { IntakeRequestSchema } from "@/lib/ai/intake-schema";
 import { extractWorkloadsFromDescription } from "@/lib/ai/intake-service";
 import {
@@ -199,10 +202,12 @@ export async function handleSecureIntakeRequest(
     );
   }
 
-  // Live generation stays locked until generateContent has a verified combined
-  // thinking/output ceiling. Only injected test doubles exercise this path.
-  const llmClient = deps.llmClient;
-  if (!llmClient?.countInputTokens) {
+  // Instantiate production Gemini client unless an isolated test double is
+  // injected. Requires both `INTAKE_ENABLED=true` AND verified `:countTokens`
+  // admission check + full MODEL_INPUT_TOKEN_LIMIT reservation ($0.3248128/call)
+  // before generation can execute.
+  const llmClient = deps.llmClient ?? createGeminiIntakeClient(intakeConfig);
+  if (!llmClient.countInputTokens) {
     return errorJson("SECURITY_UNAVAILABLE", "Live billing bounds are unverified.", 503);
   }
   try {
