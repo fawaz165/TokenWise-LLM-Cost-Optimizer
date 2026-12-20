@@ -86,8 +86,9 @@ export function createResendEmailSender(
       `</div>`,
     ].join("");
 
+    const textTitle = report.title.replace(/[\r\n]+/g, " ").trim();
     const text = [
-      report.title,
+      textTitle,
       "TokenWise — LLM Cost Optimization Report (Meterline)",
       "",
       `Current monthly cost: ${formatUsd(snapshot.baselineMonthlyCostUsd)}`,

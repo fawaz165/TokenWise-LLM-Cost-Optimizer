@@ -2,6 +2,11 @@ import { createClient } from "@supabase/supabase-js";
 import { NextResponse } from "next/server";
 import { IntakeError } from "@/lib/ai/errors";
 import {
+  DEFAULT_CALCULATOR_ASSUMPTIONS,
+  runCalculatorAnalysis,
+} from "@/lib/engine/calculator-runner";
+import {
+  buildPublicReportSnapshot,
   generateShareSlug,
   PublicReportSnapshotSchema,
   SaveReportRequestSchema,
@@ -210,6 +215,30 @@ export async function handleSaveReportRequest(
     );
   }
 
+  // Recompute financial snapshot deterministically on the server so clients can
+  // never manipulate saved savings totals or bypass catalog limits.
+  const analysis = runCalculatorAnalysis(
+    parsed.data.workloads,
+    parsed.data.assumptions ?? DEFAULT_CALCULATOR_ASSUMPTIONS,
+  );
+  if (!analysis.ok) {
+    return NextResponse.json(
+      {
+        ok: false,
+        error: {
+          code: "INVALID_INPUT",
+          message:
+            analysis.issues[0]?.message ??
+            "Workloads violate model or token limits.",
+        },
+      },
+      { status: 400 },
+    );
+  }
+  const serverComputedSnapshot = buildPublicReportSnapshot(
+    analysis.data.optimization,
+  );
+
   let securityConfig: IntakeSecurityConfig;
   try {
     securityConfig = deps.securityConfig ?? loadSecurityConfig(env);
@@ -274,7 +303,7 @@ export async function handleSaveReportRequest(
       shareSlug,
       title: parsed.data.title,
       isPublic: parsed.data.isPublic,
-      snapshot: parsed.data.snapshot,
+      snapshot: serverComputedSnapshot,
     });
     return NextResponse.json(
       {

@@ -1,6 +1,14 @@
 import { randomBytes } from "node:crypto";
 import { z } from "zod";
+import { CalculatorAssumptionsSchema } from "@/lib/engine/calculator-runner";
+import { WorkloadListSchema } from "@/lib/validation/workload";
 import type { PortfolioOptimizationResult } from "@/types/optimization";
+
+const EMAIL_IN_TEXT_REGEX = /[^\s@]+@[^\s@]+\.[^\s@]{2,}/;
+
+export function containsEmailAddress(text: string): boolean {
+  return EMAIL_IN_TEXT_REGEX.test(text);
+}
 
 /**
  * 18 random bytes -> 24 base64url chars (144 bits of cryptographic entropy).
@@ -19,7 +27,14 @@ export const ShareSlugSchema = z
 
 export const PublicReportWorkloadSchema = z
   .object({
-    label: z.string().trim().min(1).max(100),
+    label: z
+      .string()
+      .trim()
+      .min(1)
+      .max(100)
+      .refine((v) => !containsEmailAddress(v), {
+        message: "Workload labels in public reports cannot contain email addresses.",
+      }),
     taskType: z.string().trim().min(1).max(40),
     qualityRequirement: z.string().trim().min(1).max(40),
     originalModel: z.string().trim().min(1).max(100),
@@ -61,9 +76,17 @@ export type PublicReportSnapshot = z.infer<typeof PublicReportSnapshotSchema>;
 
 export const SaveReportRequestSchema = z
   .object({
-    title: z.string().trim().min(1, "Enter a report title.").max(120),
+    title: z
+      .string()
+      .trim()
+      .min(1, "Enter a report title.")
+      .max(120)
+      .refine((v) => !containsEmailAddress(v), {
+        message: "Report title cannot contain an email address.",
+      }),
     isPublic: z.boolean().default(true),
-    snapshot: PublicReportSnapshotSchema,
+    workloads: WorkloadListSchema,
+    assumptions: CalculatorAssumptionsSchema.optional(),
   })
   .strict();
 
@@ -114,11 +137,13 @@ export function buildPublicReportSnapshot(
     annualSavingsUsd: roundUsd(result.annualSavingsUsd),
     savingsPercentage: Math.min(100, Math.max(0, result.savingsPercentage)),
     pricingVerifiedAt: result.pricingVerificationDates[0] ?? null,
-    workloads: result.workloads.map((w, idx) => ({
-      label:
+    workloads: result.workloads.map((w, idx) => {
+      const rawLabel =
         w.workloadName && w.workloadName.trim().length > 0
           ? w.workloadName.trim().slice(0, 100)
-          : `Workload ${idx + 1}`,
+          : `Workload ${idx + 1}`;
+      return {
+        label: containsEmailAddress(rawLabel) ? `Workload ${idx + 1}` : rawLabel,
       taskType: w.taskType,
       qualityRequirement: w.qualityRequirement,
       originalModel: w.originalDisplayName,
@@ -127,7 +152,8 @@ export function buildPublicReportSnapshot(
       optimizedMonthlyCostUsd: roundUsd(w.optimizedMonthlyCostUsd),
       monthlySavingsUsd: roundUsd(w.monthlySavingsUsd),
       savingsPercentage: Math.min(100, Math.max(0, w.savingsPercentage)),
-    })),
+      };
+    }),
     strategies: [
       {
         label: "Model downgrade (verified)",

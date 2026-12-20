@@ -70,3 +70,17 @@
 - Verified official Gemini billing docs (`maxOutputTokens` combined pool, alerts vs native spend caps) and executed `3` capped live `gemini-3.5-flash-lite` smoke tests (`$0.003783` total actual spend, `thoughtsTokenCount: 0`, `countTokens + 1` input overhead), plus isolated headless Chrome E2E replay screenshot (`d3-ai-review-live-replay.png`).
 
 **Tomorrow (Day 4):** Recharts results visualizations, Supabase saved reports, public `/r/[slug]` sharing URLs, dynamic OG images, and Resend email delivery.
+
+---
+
+## Day 4 — 2026-12-20 *(Provisional — Hours Pending Final Confirmation)*
+
+**Hours worked:** 5 hours so far on `2026-12-20` *(provisional — includes Day 3 follow-up verification + Day 4 Milestones 6–7; total recorded working hours across Days 1–4 so far: approximately 20 hours [Day 1 ~3h + Day 2 5h + Dec 19 7h + Dec 20 5h provisional])*.
+
+**Shipped today (`2026-12-20`):**
+- Milestone 6: Installed `recharts` (`0 vulnerabilities`), added `chart-data.ts`, `SavingsCharts.tsx`, `MeterlineCtaCard.tsx`, `POST /api/leads`, and `supabase/migrations/20261220000001_leads.sql`.
+- Milestone 7 & Pre-Push Security Audit: Added `supabase/migrations/20261220000002_reports.sql`, `report.ts` (`144`-bit `share_slug` + email-PII scrub/rejection), server-side snapshot recomputation inside `POST /api/reports`, `GET /api/reports/[slug]`, server-only Resend email client (`POST /api/reports/email`), `/r/[slug]` share page, dynamic `ImageResponse` Open Graph preview, `SaveAndSharePanel.tsx`, and `122` passing automated tests across `14` files.
+
+**Learned:** Accepting client-calculated financial snapshots in a public-report API creates a spoofing vector; recomputing snapshots deterministically on the server from canonical workloads and stripping email PII from free-text titles/labels closes both manipulation and accidental data exposure.
+
+**Next (Day 5 — 2026-12-21):** Apply `20261220000001_leads.sql` and `20261220000002_reports.sql` in Supabase after backup, deploy to Vercel, run live end-to-end verification and production Lighthouse `90+`/`95+` optimization, and audit all 14 assignment docs before submission.

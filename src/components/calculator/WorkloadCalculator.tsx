@@ -516,6 +516,7 @@ export function WorkloadCalculator({
         <OptimizationResultsPanel
           result={analysisResult}
           assumptions={assumptions}
+          workloads={reviewedWorkloads}
           onAssumptionsChange={handleAssumptionsChange}
           onEditWorkloads={handleEditWorkloads}
         />

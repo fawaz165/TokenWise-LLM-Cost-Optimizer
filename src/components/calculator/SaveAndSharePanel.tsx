@@ -12,14 +12,21 @@ import {
   Mail,
   Share2,
 } from "lucide-react";
-import { buildPublicReportSnapshot } from "@/lib/validation/report";
+import type { CalculatorAssumptions } from "@/lib/engine/calculator-runner";
 import type { PortfolioOptimizationResult } from "@/types/optimization";
+import type { WorkloadList } from "@/types/workload";
 
 interface SaveAndSharePanelProps {
   result: PortfolioOptimizationResult;
+  workloads?: WorkloadList;
+  assumptions?: CalculatorAssumptions;
 }
 
-export function SaveAndSharePanel({ result }: SaveAndSharePanelProps) {
+export function SaveAndSharePanel({
+  result,
+  workloads,
+  assumptions,
+}: SaveAndSharePanelProps) {
   const [title, setTitle] = useState("LLM Cost Optimization Report");
   const [saving, setSaving] = useState(false);
   const [shareSlug, setShareSlug] = useState<string | null>(null);
@@ -39,14 +46,19 @@ export function SaveAndSharePanel({ result }: SaveAndSharePanelProps) {
     setCopied(false);
 
     try {
-      const snapshot = buildPublicReportSnapshot(result);
+      if (!workloads || workloads.length === 0) {
+        setSaveError("No validated workloads available to save.");
+        setSaving(false);
+        return;
+      }
       const response = await fetch("/api/reports", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           title: title.trim() || "LLM Cost Optimization Report",
           isPublic: true,
-          snapshot,
+          workloads,
+          ...(assumptions ? { assumptions } : {}),
         }),
       });
       const body = (await response.json().catch(() => null)) as {
@@ -147,8 +159,10 @@ export function SaveAndSharePanel({ result }: SaveAndSharePanelProps) {
             Save, share, or email this report
           </h3>
           <p className="mt-1 text-xs leading-relaxed text-slate-600">
-            Saves an explicitly sanitized snapshot (costs, strategies, and model
-            comparisons only — no raw prompts, emails, or IP addresses).
+            Saves an explicitly sanitized {result.workloads.length}-workload
+            snapshot (costs, strategies, and model comparisons only — no raw
+            prompts, emails, or IP addresses). Financial figures are verified
+            deterministically on the server.
           </p>
         </div>
       </div>
@@ -174,7 +188,7 @@ export function SaveAndSharePanel({ result }: SaveAndSharePanelProps) {
         <button
           type="button"
           onClick={handleSaveReport}
-          disabled={saving}
+          disabled={saving || !workloads || workloads.length === 0}
           className="inline-flex shrink-0 items-center justify-center gap-2 rounded-lg bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-slate-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700 disabled:cursor-not-allowed disabled:opacity-60"
         >
           {saving ? (

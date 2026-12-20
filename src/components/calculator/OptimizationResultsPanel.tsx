@@ -17,6 +17,7 @@ import {
 } from "@/lib/engine/calculator-runner";
 import { formatPicoUsdForDisplay } from "@/lib/engine/precision";
 import type { PortfolioOptimizationResult } from "@/types/optimization";
+import type { WorkloadList } from "@/types/workload";
 import { Badge } from "@/components/ui/Badge";
 import { MeterlineCtaCard } from "./MeterlineCtaCard";
 import { SaveAndSharePanel } from "./SaveAndSharePanel";
@@ -26,6 +27,7 @@ import { WorkloadResultCard } from "./WorkloadResultCard";
 interface OptimizationResultsPanelProps {
   result: PortfolioOptimizationResult;
   assumptions: CalculatorAssumptions;
+  workloads?: WorkloadList;
   onAssumptionsChange: (next: CalculatorAssumptions) => void;
   onEditWorkloads: () => void;
 }
@@ -49,6 +51,7 @@ function toDraftStrings(a: CalculatorAssumptions): AssumptionDraftStrings {
 export function OptimizationResultsPanel({
   result,
   assumptions,
+  workloads,
   onAssumptionsChange,
   onEditWorkloads,
 }: OptimizationResultsPanelProps) {
@@ -583,7 +586,11 @@ export function OptimizationResultsPanel({
 
           <SavingsCharts result={result} />
 
-          <SaveAndSharePanel result={result} />
+          <SaveAndSharePanel
+            result={result}
+            workloads={workloads}
+            assumptions={assumptions}
+          />
 
           <MeterlineCtaCard result={result} />
         </>

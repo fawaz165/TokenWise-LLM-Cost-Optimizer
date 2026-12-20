@@ -348,3 +348,8 @@ Re-verified all `21` models across all `6` providers against official provider d
 - Added `tests/milestone7-reports-email.test.tsx` (`122` passing tests across `14` files). Full `lint`, `typecheck`, `test`, and production `build` passed cleanly.
 - Verified `/api/reports/bad` (`400`), dynamic OG image (`200 image/png`), and `SaveAndSharePanel` desktop layout (`verify-m7.mjs`, `0 px` overflow, `0` page/hydration errors, screenshot `d4-share-panel-desktop.png`).
 - `20261220000001_leads.sql` and `20261220000002_reports.sql` are not yet applied to live Supabase; `RESEND_API_KEY` / `EMAIL_FROM` are not yet configured locally; `INTAKE_ENABLED` remains `false`; `$0.00` spent on Milestone 7.
+- **Milestone 7 Pre-Push Security Audit Fix (`2026-12-20`):**
+  - Eliminated client-side financial spoofing by updating `POST /api/reports` (`SaveReportRequestSchema`, `handleSaveReportRequest`, `SaveAndSharePanel`) to accept canonical `workloads` + `assumptions` and recompute `PublicReportSnapshot` deterministically on the server via `runCalculatorAnalysis`.
+  - Added `containsEmailAddress()` guards rejecting email PII in public report titles (`SaveReportRequestSchema`), public workload labels (`PublicReportWorkloadSchema`), and scrubbing workload names containing emails inside `buildPublicReportSnapshot`.
+  - Sanitized CR/LF newlines in plain-text email titles (`resend-client.ts`).
+  - Updated `tests/milestone7-reports-email.test.tsx` (`122` passing tests across `14` files) and updated `BUILD_LOG.md` Day 4 provisional summary (~20 hours total so far).
