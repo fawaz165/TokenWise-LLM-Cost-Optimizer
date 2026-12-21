@@ -126,16 +126,17 @@ npm run test:watch
   10. Verifies `extractSafeUpstreamErrorInfo` and sanitized `console.error` diagnostics log `{ stage, model, errorName, upstreamStatus, upstreamCode }` while redacting API keys and user prompts.
   11. Confirms `POST /api/intake` returns HTTP `503` `SERVICE_DISABLED` without invoking Gemini.
 
-### 10. [tests/intake-validation.test.ts](tests/intake-validation.test.ts) — `8` test groups (`24+` assertions, Day 3 Milestone 2 — Mocked)
-- **Purpose:** Comprehensive regression suite covering deterministic normalization, catalog resolution, provenance consistency, prompt-injection containment, and draft-to-canonical conversion without live Gemini credentials:
+### 10. [tests/intake-validation.test.ts](tests/intake-validation.test.ts) — `9` tests (Day 3 Milestone 2 — Mocked)
+- **Purpose:** Comprehensive regression suite covering deterministic normalization, catalog resolution, provenance consistency, prompt-injection containment, and draft-to-canonical conversion without live Gemini credentials (`14` Vitest files sum cleanly to `2 + 6 + 8 + 6 + 11 + 13 + 12 + 7 + 11 + 9 + 10 + 22 + 5 + 4 = 126` tests):
   1. Unambiguous quantity shorthand parsing (`500k`, `2 million`, `1.5 million`, `60 percent`, `30%`, `1,200`) and rejection of negatives, `>100%`, ranges, approximations, and unsafe integers.
   2. Daily (`30-day month`) and weekly (`52/12 weeks`) monthly conversions with disclosed assumptions and range limits.
   3. Exact/case-insensitive/alias catalog model resolution, ambiguous family names (`Claude Sonnet`, `GPT`), provider/model mismatches, and unsupported models.
   4. Valid complete drafts, incomplete drafts preserved for review, `10`-workload cap acceptance, and `11`-workload rejection.
   5. Strict rejection of unauthorized financial fields, invalid `taskType` / `qualityRequirement`, negatives, out-of-range `%`, unsafe integers, unknown models, mismatches, and unknown providers.
-  6. Rejection of conflicting provenance (`supplied` + `missing`, or `missing` field with non-`null` value).
-  7. Mocked prompt-injection containment verifying system/user separation, rejection of injected extra fields (`apiKey`, `savingsPercent`), and rejection of markdown-wrapped JSON.
-  8. Complete draft conversion to canonical `WorkloadSchema` and strict rejection of incomplete drafts at the calculation boundary.
+  6. Rejection of conflicting provenance (`supplied` + `missing`, duplicates, missing null metadata, and unattributed populated fields).
+  7. Normalizes unambiguous model aliases end-to-end through `extractWorkloadsFromDescription` while confirming `buildGeminiIntakeJsonSchema()` generates cleanly.
+  8. Mocked prompt-injection containment verifying system/user separation, rejection of injected extra fields (`apiKey`, `savingsPercent`), and rejection of markdown-wrapped JSON.
+  9. Complete draft conversion to canonical `WorkloadSchema` and strict rejection of incomplete drafts at the calculation boundary.
 
 ### 11. [tests/intake-ui.test.tsx](tests/intake-ui.test.tsx) — `10` tests (Day 3 Milestone 3 + Day 5 UI Regression — Mocked)
 - **Purpose:** Verifies client-side intake isolation, error mapping, illustrative examples, accessible input modes, editable draft review rendering, and max-10 enforcement without paid Gemini calls:
@@ -176,11 +177,11 @@ npm run test:watch
 - **Purpose:** Tests pure chart data transformation directly from `PortfolioOptimizationResult`, `computeUsdAxisTicks` / `formatUsdAxisTick` duplicate-label prevention (`$2k`, `$2M`, sub-dollar ranges), accessible SSR rendering of `SavingsCharts` (including zero-savings fallback) and `MeterlineCtaCard`, strict `LeadCaptureSchema` bounds, and `POST /api/leads` (`413` oversized body, `400` invalid email, `429` rate limit with `Retry-After`, `201` mocked persistence, and fail-closed `503`).
 - **Browser verification (`verify-m6.mjs`, `verify-m9.mjs`):** Verified `/calculator` desktop (`1280x800`) and mobile (`375x812`) with `0 px` horizontal overflow, `0` console/page/hydration errors, clean Y-axis ticks on Example A (`$0`, `$600`, `$1.2k`, `$1.8k`, `$2.4k` and `$0`, `$150`, `$300`, `$450`, `$600`), and updated chart verification screenshot `docs/screenshots/m9-charts-fixed.png`.
 
-### 15. [tests/milestone7-reports-email.test.tsx](tests/milestone7-reports-email.test.tsx) — `4` tests (Day 4 Milestone 7)
-- **Purpose:** Tests `144`-bit slug uniqueness/regex, strict `PublicReportSnapshotSchema` PII rejection (`userEmail`, `rawPrompt`), `POST /api/reports` (`413`, `201`), `GET /api/reports/[slug]` (`200` public, `404` private/missing, `400` invalid slug), Resend email delivery (`503` unconfigured, `502` missing message ID, `200` confirmed provider ID), and `SaveAndSharePanel` SSR rendering.
+### 15. [tests/milestone7-reports-email.test.tsx](tests/milestone7-reports-email.test.tsx) — `4` tests (Day 4 Milestone 7 + Day 6 Audit Fix)
+- **Purpose:** Tests `144`-bit slug uniqueness/regex, strict `PublicReportSnapshotSchema` PII rejection (`userEmail`, `rawPrompt`), `POST /api/reports` (`413`, `201`), `GET /api/reports/[slug]` (`200` public, `404` private/missing, `400` invalid slug), Resend email delivery (`503` unconfigured, `502` missing message ID, `200` confirmed provider ID), `SaveAndSharePanel` explicit public sharing privacy notice rendering, and `generateMetadata` `robots: { index: false, follow: false }` enforcement on `/r/[slug]`.
 - **Browser & endpoint check (`verify-m7.mjs` & Milestone 9 live Production checks):** Confirmed `/api/reports/bad` → `400`, `/r/.../opengraph-image` → `200` (`image/png`, `32,908` bytes on Production), `0 px` desktop overflow, `0` page/hydration errors, and `POST /api/intake` `503 SERVICE_DISABLED` on Production.
 
 ## Completed Milestone 9 QA & Performance Summary (`2026-12-21`)
 
-- **Mobile Lighthouse (after Milestone 9 dynamic-import & `prefetch={false}` optimization, local `next start`):** `/` scored **`88` Performance / `100` Accessibility / `100` Best Practices / `100` SEO** (`FCP 1.0 s`, `LCP 2.7 s`, `TBT 380 ms`, `CLS 0`), and `/calculator` scored **`93` Performance / `100` Accessibility / `100` Best Practices / `100` SEO** (`FCP 0.9 s`, `LCP 3.0 s`, `TBT 130 ms`, `CLS 0.019`) — up from the pre-optimization `62eff35` deployed baseline (`71` and `68` Performance). Re-auditing Production after pushing Milestone 9 changes remains pending push approval.
+- **Mobile Lighthouse:** Post-optimization local `next start` scored **`88` Performance / `100` Accessibility / `100` Best Practices / `100` SEO** on `/` and **`93` Performance / `100` Accessibility / `100` Best Practices / `100` SEO** on `/calculator`. On deployed Vercel Production (`a604fc9`), mobile Lighthouse scored **`89` Performance** (`/`) and **`82` Performance** (`/calculator`) with **`100` Accessibility** and **`100` Best Practices** (`91` SEO on `a604fc9` addressed by `/robots.txt` added in `4e35990` returning `HTTP 200`, `Disallow: /api/`); performance optimization is closed.
 - **Security audit (`npm audit`):** `0` production and `0` total vulnerabilities.

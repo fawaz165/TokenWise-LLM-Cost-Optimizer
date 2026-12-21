@@ -1,6 +1,6 @@
 # TokenWise — System Architecture (`ARCHITECTURE.md`)
 
-**Status:** Days 1–5 Milestones 1–9 Implemented & Deployed (`https://token-wise-llm-cost-optimizer.vercel.app`; public AI intake intentionally gated `false`); Day 6 Strategy/Metrics Docs & `v1.0.0` Demo Video Complete; Customer Interviews Pending
+**Status:** Days 1–6 Complete & Deployed (`https://token-wise-llm-cost-optimizer.vercel.app`; public AI intake intentionally gated `false`; `v1.0.0` demo video released; `0/3` customer interviews incomplete outside scope)
 **Client:** Meterline
 
 ---
@@ -52,8 +52,8 @@ Day 1 establishes a cleanly layered Next.js App Router application with zero ext
   - `src/lib/validation/report.ts` + `src/lib/security/report-store.ts` enforce `144`-bit `share_slug` entropy, reject email PII in public titles/labels, and **recompute `PublicReportSnapshot` deterministically on the server** from canonical `workloads` + `assumptions` so clients cannot manipulate saved financial figures.
   - `src/app/api/reports/route.ts`, `src/app/api/reports/[slug]/route.ts`, `src/lib/email/resend-client.ts`, and `src/app/api/reports/email/route.ts` provide bounded, rate-limited APIs and server-only Resend delivery (succeeds only on HTTP 2xx + message `id`; on Resend's unverified `onboarding@resend.dev` sandbox tier, delivery is restricted to the registered account owner's email address).
   - `src/app/r/[slug]/page.tsx`, `src/app/r/[slug]/opengraph-image.tsx`, and `src/components/calculator/SaveAndSharePanel.tsx` deliver public sharing, dynamic `ImageResponse` OG cards, and copy/email controls.
-- **Day 5 — Abuse Protection & Production Deployment:**
-  - Database-backed IP/session rate limiting, daily LLM spend cap enforcement (`DAILY_LLM_BUDGET_USD`), mobile Lighthouse optimization, and Vercel deployment.
+- **Day 5–6 — Abuse Protection, Production Deployment & Closeout (Implemented & Live):**
+  - Database-backed IP/session rate limiting, daily LLM reservation ledger (`$5/day`), mobile Lighthouse bundle optimization (`next/dynamic` + `prefetch={false}`), `/robots.txt`, `/r/[slug]` `noindex`, Vercel Production deployment (`INTAKE_ENABLED=false`), and `v1.0.0` demo release.
 
 ---
 

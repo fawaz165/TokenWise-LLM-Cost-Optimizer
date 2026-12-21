@@ -1,17 +1,42 @@
 # TokenWise — Project Retrospective (`RETRO.md`)
 
-> **Status:** Initial Day 1 outline + live engineering evidence log.
-> **Final assignment requirement:** Complete five structured retrospective answers of **150–400 words each** at the end of Day 6, grounded in actual experiences recorded throughout the build.
+> **Status:** Final Retrospective Completed (`2026-12-21`) — Grounded in Days 1–6 `DEVLOG.md` & Repository Evidence (`0/3` Customer Interviews Honestly Disclosed).
 
 ---
 
-## Planned Final Retrospective Questions (150–400 Words Each)
+## Final Retrospective Questions (150–400 Words Each)
 
-1. **What worked well in the architecture and engineering workflow?** *(Pending Day 6 completion)*
-2. **Which technical or product assumption proved wrong, and how did you adapt?** *(Pending Day 6 completion)*
-3. **How did you use AI assistance effectively, where did it make mistakes, and how did you verify/correct its output?** *(Ongoing evidence logged below; final synthesis pending Day 6)*
-4. **What would you change if rebuilding TokenWise from scratch with the same six-day constraint?** *(Pending Day 6 completion)*
-5. **What did customer discovery and real usage teach you about the product?** *(Pending customer interviews and Day 6 completion)*
+### 1. What worked well in the architecture and engineering workflow?
+
+Breaking the six-day assignment into small, verifiable milestones backed by automated checks kept quality high without slowing delivery. Separating pure domain calculations from React components and external SDKs made every financial path independently testable with hand-calculated fixtures. Scaling official USD-per-1M rates to integer micro-USD and multiplying token counts in `BigInt` (`picoUsd`) eliminated floating-point drift on sub-cent costs and billion-token portfolios alike, while forcing a clean JSON-safe serialization boundary (`serializePortfolio*`) before database or API work.
+
+Strict runtime boundaries between user interfaces and privileged services prevented major security regressions. Untrusted natural-language prompts pass through `gemini-3.5-flash-lite` solely to fill a nullable `IntakeExtractionPayloadSchema` (`Supplied`, `Inferred`, `Missing`), which must pass human review and `convertDraftToWorkload` before reaching the deterministic optimizer. On the sharing path, moving `runCalculatorAnalysis` onto the server inside `POST /api/reports` guaranteed callers cannot spoof public `/r/[slug]` savings numbers. Finally, maintaining an automated test parsing `MODEL_TIERS.md` directly against `src/data/model-tiers.ts`, growing the Vitest suite from `21` to `126` tests alongside `11` real PostgreSQL 16 concurrency checks, and verifying CI (`GitHub Actions`) plus isolated headless Chrome renders caught defects early.
+
+### 2. Which technical or product assumption proved wrong, and how did you adapt?
+
+Three core assumptions proved false once tested against primary documentation and live runtimes. First, I initially assumed LLM provider discounts followed uniform conventions—that Batch API discounts always equaled `50%`, stacked with prompt caching, and shared simple token thresholds. Primary-source audits uncovered critical exceptions: DeepSeek offers off-peak UTC scheduling instead of a Batch API, Groq disables batch-plus-cache stacking, OpenAI/Anthropic apply whole-request `272K` and `100K` rate cliffs, and Gemini 4 synchronous output caps at `65,536` tokens rather than `1M`. Rather than masking missing fields as `$0`, I modeled `null` alongside explicit `FeatureSupportStatus` flags and non-greedy segment selection in `optimization.ts`.
+
+Second, `@google/genai@3.12.0` TypeScript declarations did not match runtime behavior: `HttpRetryOptions.attempts` silently defaulted to `5`, `ai.models.countTokens` threw locally on `systemInstruction` in Developer API mode, and `z.toJSONSchema` generated `anyOf` unions that failed live Preview `generateContent` before switching to a flat smoke-tested schema and direct REST `:countTokens`. Third, disabling `/r/` in `robots.txt` prevented search crawlers from reading `/r/[slug]`'s `noindex` tag; allowing `/r/` while disallowing `/api/` fixed crawler indexing semantics.
+
+### 3. How did you use AI assistance effectively, where did it make mistakes, and how did you verify/correct its output?
+
+AI assistance accelerated boilerplate scaffolding across Next.js App Router layouts, strict Zod schemas, `BigInt` optimization pipelines, Playwright verification scripts, and `126` Vitest unit/integration tests. It was most effective when given narrow specifications, clear type boundaries, and explicit acceptance checks rather than open-ended full-app prompts.
+
+Left unchecked, however, AI output introduced several subtle defects documented in `DEVLOG.md`: accepting third-party aggregator numbers for Groq GPT-OSS (`$0.15/$0.60`) instead of `groq.com/pricing` (`$0.33/$0.71`), activating Gemini 4's future `2027-01-12` cache-write fee early, overwriting prior `DEVLOG.md`/`RETRO.md` entries in commit `66640f3`, letting provisional Mistral models drive primary `recommendedModel` totals (`89ae65d`), omitting `onVercel` in `lead-store.ts`'s IP check, rounding `$2,200` chart ticks into duplicate `$2k` labels, and leaving `"Planned (Day 4)"` and `file:///` paths in documentation. Every generated claim required adversarial verification: cross-checking vendor rate cards line-by-line, running independent hand-calculated assertions, inspecting actual desktop/mobile Chrome screenshots, diffing docs against prior commits, and running isolated Docker PostgreSQL concurrency tests (`11/11`) plus capped `gemini-3.5-flash-lite` checks (`$0.003783` smoke tests, `$0.0009336` Preview).
+
+### 4. What would you change if rebuilding TokenWise from scratch with the same six-day constraint?
+
+First, I would formalize the shared server security contract on Day 1 rather than hardening routes piecewise across Days 3–5. Centralizing bounded JSON body reading, `extractTrustedClientIp(headers, onVercel)` enforcement, `PUBLIC_REPORT` server-side recalculation, and exact REST `:countTokens` schema alignment upfront would have eliminated cross-route drift in `lead-store.ts` and avoided debugging Preview `503` error ordering under time pressure.
+
+Second, I would add a lightweight CI documentation guard script alongside `eslint` and `vitest` from Day 2 onward to check relative markdown links, `.gitignore` rules, test-count parity, and stale status banners automatically on every commit instead of catching link and copy inconsistencies in a late audit.
+
+Third, I would budget Next.js client bundle splitting (`next/dynamic` for Recharts and heavy review drawers plus `prefetch={false}` on cross-route CTAs) into Milestone 4 when charts first ship rather than refactoring initial chunk weights on Day 5, and schedule external developer interviews by Day 4 instead of leaving user discovery for the final day when implementation audits compete for time.
+
+### 5. What did customer discovery and real usage teach you about the product?
+
+**Honest status disclosure:** Zero external customer discovery interviews were completed during this six-day build (`0/3` interviews conducted in `CUSTOMER_CONVERSATIONS.md`). No participants, quotes, traction figures, or willingness-to-pay conclusions have been fabricated, so real buyer validation remains open post-submission work.
+
+Even without external user interviews, controlled internal usage and live pre-launch testing taught clear product lessons. Running `three` capped live `gemini-3.5-flash-lite` smoke extractions (`$0.003783` total `usageMetadata` estimate) proved why human-in-the-loop review is indispensable: on Example B ("Customer support triage"), Gemini extracted tokens and model IDs accurately yet inferred `taskType: "chat"` instead of `"classification_extraction"`, which directly alters downstream model recommendations. Auditing public report sharing (`/r/[slug]`) also highlighted a UX privacy gap—regex email filtering cannot promise full PII scrubbing inside user-typed workload titles—requiring `noindex, nofollow` metadata, crawlable `/r/` routes, and an upfront sharing warning. Finally, discovering that traditional cloud alerts lack hard zero-overrun cutoffs reinforced keeping Production `INTAKE_ENABLED=false` (`503 SERVICE_DISABLED`) while manual calculation works offline for `$0.00`.
 
 ---
 

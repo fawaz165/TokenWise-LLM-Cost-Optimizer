@@ -20,17 +20,17 @@ TokenWise supports two intake paths with sharply different variable cost profile
 
 Using the observed three-scenario smoke-test average (**`$0.001261` / AI extraction**) strictly as a planning baseline—not guaranteed future billing:
 
-| Daily Report Volume | AI Adoption Share | Projected Daily LLM Cost | Projected Monthly LLM Cost (30d) | Platform Tier Notes (Projected) |
+| Daily Report Volume | AI Adoption Share | Projected Daily LLM Cost | Projected Monthly LLM Cost (30d) | Platform Tier & Quota Notes (Projected) |
 | --- | --- | --- | --- | --- |
-| `1,000` reports/day | `0%` (Manual only) | `$0.00` | `$0.00` | Fits Hobby/Free compute & DB tiers unless share volume grows |
-| `1,000` reports/day | `25%` (`250` AI calls) | `~$0.32` | `~$9.46` | Well under `$5/day` cap; ~`7,500` saved/emailed reports/mo exceeds free email quota if >10% email |
-| `10,000` reports/day | `25%` (`2,500` AI calls) | `~$3.15` | `~$94.58` | Within `$5/day` ceiling; requires paid Supabase Pro (`$25/mo`), Vercel Pro (`$20/mo`), and paid Resend plan |
-| `10,000` reports/day | `100%` (`10,000` AI calls) | `~$12.61` *(unbounded)* | `~$378.30` *(unbounded)* | Blocked above `$5/day` (`$150/mo` max) by `llm_daily_budget`; excess users degrade to `$0` manual entry |
+| `1,000` reports/day (`30,000/mo`) | `0%` (Manual only) | `$0.00` | `$0.00` | Fits Hobby/Free compute & DB tiers; exceeds Resend `3,000/mo` free email quota if `>10%` of reports (`>3,000/mo`) are emailed |
+| `1,000` reports/day (`30,000/mo`) | `25%` (`250` AI calls/day) | `~$0.32` | `~$9.46` | Well under `$5/day` reservation cap; `7,500` AI calls/mo stays low cost, while total `30,000/mo` reports exceed Resend `3,000/mo` free quota above a `10%` overall email rate |
+| `10,000` reports/day (`300,000/mo`) | `25%` (`2,500` AI calls/day) | `~$3.15` | `~$94.58` | Under `$5/day` reservation ceiling; requires paid Supabase Pro (`$25/mo`), Vercel Pro (`$20/mo`), and paid Resend plan once `>1%` (`>3,000/mo`) email |
+| `10,000` reports/day (`300,000/mo`) | `100%` (`10,000` AI calls/day) | `~$12.61` *(unbounded)* | `~$378.30` *(unbounded)* | Blocked above `$5/day` app reservation ledger (`$150/mo` ledger ceiling based on `usageMetadata` estimates, not a GCP invoice cap); excess traffic falls back to manual entry |
 
 ---
 
 ## 3. Abuse Protection & Sustainability Logic
 
 Two architectural choices keep TokenWise economically viable as a free acquisition tool for Meterline:
-1. **Hard Cost Circuit Breakers:** Per-IP rate limiting (`5 req / 60s`), `countTokens` preflight checks, `4,096` combined output token caps, `16 KiB` body caps, and the atomic `$5/day` UTC ledger (`llm_budget_guard` persistent overrun halt) guarantee worst-case daily LLM spend stays bounded while preserving `100%` manual calculator uptime.
+1. **Application Cost Circuit Breakers:** Per-IP rate limiting (`5 req / 60s`), `countTokens` preflight checks, `4,096` combined output token caps, `16 KiB` body caps, the atomic `$5/day` UTC reservation ledger (`llm_budget_guard` overrun halt), and Production `INTAKE_ENABLED=false` bound application-level LLM reservations—without claiming an audited Google Cloud invoice cap or a hosting uptime SLA—while manual calculation runs without LLM dependencies.
 2. **Meterline Lead Attribution:** Value is captured through opt-in advisory leads (`MeterlineCtaCard`) and shareable `/r/[slug]` artifacts rather than subscription fees; unit economics depend on keeping per-report marginal cost near `$0.001–$0.002` while converting high-spend teams (`$500–$20,000/mo` LLM budgets).

@@ -1,6 +1,6 @@
 # TokenWise — Product Metrics & Guardrails (`METRICS.md`)
 
-> **Status:** Day 6 measurement framework distinguishing **verified operational baselines (Days 1–5)** from **post-launch target funnel metrics**. **Zero live user traction, conversion rates, or production traffic metrics are fabricated or claimed.**
+> **Status:** Day 6 measurement framework distinguishing **verified operational baselines (Days 1–6)** from **post-launch target funnel metrics**. **Zero live user traction, conversion rates, or production traffic metrics are fabricated or claimed.**
 
 ---
 
@@ -25,6 +25,6 @@ Once public launch outreach begins, success will be evaluated across four funnel
 
 The following technical and financial guardrails are implemented and measured in the repository and Vercel deployment:
 
-- **Correctness & Reliability:** `125 / 125` Vitest unit and integration tests (`14` files), `11 / 11` real PostgreSQL 16 concurrency/RLS checks ([scripts/verify-postgres-security.mjs](scripts/verify-postgres-security.mjs)), `0` `npm audit` vulnerabilities, `0 px` desktop/mobile overflow, and `0` console/hydration errors.
-- **Mobile Performance Baseline:** Post-optimization local `next start` mobile Lighthouse achieved **`88` Performance** (`/`) and **`93` Performance** (`/calculator`) with **`100` Accessibility, Best Practices, and SEO** (deployed Vercel Production re-check recorded alongside CI verification).
+- **Correctness & Reliability:** `126 / 126` Vitest unit and integration tests (`14` files), `11 / 11` real PostgreSQL 16 concurrency/RLS checks ([scripts/verify-postgres-security.mjs](scripts/verify-postgres-security.mjs)), `0` `npm audit` vulnerabilities, `0 px` desktop/mobile overflow, and `0` console/hydration errors.
+- **Mobile Performance Baseline:** Post-optimization `a604fc9` Production mobile Lighthouse scored **`89` Performance** (`/`) and **`82` Performance** (`/calculator`) with **`100` Accessibility** and **`100` Best Practices** (`91` SEO resolved by adding `/robots.txt` returning `HTTP 200`, `Disallow: /api/`; performance optimization closed).
 - **LLM Budget & Abuse Controls:** Persistent `5 req / 60s` HMAC-IP rate limiter, `16 KiB` / `4,000`-char request limits, `4,096` combined output+thinking cap, and atomic `$5.00 / day` UTC spend cap (`llm_budget_guard` halt). Observed `91de124` live Preview Example A settled at `$0.0009336` (`usageMetadata` estimate), while Production `POST /api/intake` stays gated off (`503 SERVICE_DISABLED`) until a native Google Cloud spend cap is configured.

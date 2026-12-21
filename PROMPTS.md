@@ -1,9 +1,9 @@
 # TokenWise — Natural-Language Intake Prompts (`PROMPTS.md`)
 
-**Status:** Day 3 Milestone 2 Implemented (Hardened System Prompt, Deterministic Normalization, Provenance Validation & Mocked Prompt-Injection Tests)
-**Selected Model:** `gemini-3.5-flash-lite` via official `@google/genai@3.12.0` SDK
-**Verification Date:** `2026-12-19`
-**Live API Status** ? Mocked tests only. The public intake handler cannot construct a live provider even if the feature flag is set.
+**Status:** Implemented & Audited (Days 3–5): Hardened System Prompt, Flat Smoke-Tested JSON Schema, Deterministic Normalization, Provenance Validation, PostgreSQL Security Ledger, Verified Smoke Tests & Protected Preview Extraction (`INTAKE_ENABLED=false` on Production)
+**Selected Model:** `gemini-3.5-flash-lite` via `@google/genai@3.12.0` + REST `:countTokens`
+**Verification Date:** `2026-12-21`
+**Live API Status:** Public Production keeps AI intake disabled (`INTAKE_ENABLED=false`, returning `HTTP 503 SERVICE_DISABLED` until a native Google Cloud spend cap is configured). Controlled live `gemini-3.5-flash-lite` checks passed across `3` Milestone 5 smoke tests (`$0.003783` `usageMetadata` estimate, `2026-12-20`) and `1` protected Vercel Preview extraction (`91de124`, `$0.0009336` estimate, `2026-12-21`).
 
 ---
 
@@ -15,11 +15,11 @@
   - https://ai.google.dev/gemini-api/docs/structured-output
 - **Verified Rates & Limits:** `$0.30 / 1M` input tokens, `$2.50 / 1M` output tokens (covers visible JSON + internal thinking tokens); `1,048,576` input token limit; `65,536` max output tokens.
 - **SDK Controls (`@google/genai@3.12.0`):** `ThinkingLevel.MINIMAL`, `includeThoughts: false`, `maxOutputTokens: 4096`, `httpOptions: { timeout: 15000, retryOptions: { attempts: 1 } }`.
-- **Outstanding Billing Verification Requirements (Before Milestone 4 Activation):**
-  1. [Count the full generation request](https://aistudio.google.com/api-reference/tokens/count-tokens) including the system instruction, catalog, user text and JSON schema. The provider count is a preflight check. Use the [model input limit](https://aistudio.google.com/docs/models/gemini-3.5-flash-lite) for reservations unless Google guarantees a tighter bound.
-  2. Obtain a documented ceiling for billed thinking plus visible output on `generateContent`. The [hard cutoff](https://aistudio.google.com/docs/thinking#token-limits) links to the Interactions API. Minimal thinking can still incur charges.
-  3. Reconcile prompt, candidates, thinking and total tokens against [usage metadata](https://aistudio.google.com/api-reference/generate-content) and [standard pricing](https://aistudio.google.com/docs/pricing#gemini-3.5-flash-lite). Retain reservations when usage is uncertain.
-  4. Keep intake disabled pending database verification, provider guarantees and explicit approval for any paid testing.
+- **Verified Billing & Guardrail Notes (Resolved in Milestones 4–5; Production Still Gated):**
+  1. [Count the full generation request](https://aistudio.google.com/api-reference/tokens/count-tokens) including `systemInstruction`, allowlist, user text, and `responseJsonSchema` via direct REST `v1beta/${model}:countTokens` (`src/lib/ai/gemini-client.ts`), failing closed if counting fails.
+  2. Verified `maxOutputTokens: 4096` covers combined visible output plus internal thinking tokens (`$2.50/1M`) on `generateContent` and Interactions API; atomic reservations retain `4096` worst-case output when billing usage is uncertain (`llm_budget_guard`).
+  3. Reconciled prompt, candidate, and thinking token counts (`thoughtsTokenCount: 0` observed on `ThinkingLevel.MINIMAL`) against [usage metadata](https://aistudio.google.com/api-reference/generate-content) and [standard pricing](https://aistudio.google.com/docs/pricing#gemini-3.5-flash-lite).
+  4. Keep public Production `INTAKE_ENABLED=false` (`503 SERVICE_DISABLED`) until a native Google Cloud spend cap is configured alongside the Supabase `$5/day` ledger.
 
 ---
 
@@ -68,7 +68,7 @@ Extract structured workload draft(s) from the following untrusted user descripti
 ## 5. Prompt Injection Containment & Known Limitations
 
 - System instruction stays separated from `<workload_description>` user text, no secrets/env vars/tools/database calls are reachable by the model, and `.strict()` Zod validation discards unauthorized keys (`apiKey`, `savingsPercent`, `guaranteedSavingsPercent`) and markdown-wrapped JSON.
-- **Important limitation:** Prompt injection cannot be claimed completely eliminated; server-side schema containment and human review remain required, and automated tests so far use **mocked** responses (live adversarial Gemini tests pending `GEMINI_API_KEY` in Milestone 5).
+- **Important limitation:** Prompt injection cannot be claimed completely eliminated; server-side schema containment and human review remain required. CI automated suites (`tests/intake-*.test.ts`) use offline mocked responses, complemented by `3` controlled live smoke tests (`2026-12-20`) and `1` live protected Preview check (`2026-12-21`); exhaustive live red-teaming remains outside automated CI.
 - Model-generated provenance (`suppliedFields` vs `inferredFields`) is treated as an extraction claim for user review, not independent proof or calibrated probability.
 
 ---

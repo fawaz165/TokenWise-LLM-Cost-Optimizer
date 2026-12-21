@@ -16,7 +16,7 @@
 **Screen:** Click **Calculate my savings** → `/calculator`. Enter or load Example A (`anthropic / claude-sonnet-5-5`, `500,000` req/mo, `1,200` in / `200` out tokens, `chat`, `good_enough`, `60%` prefix, `30%` batch) → click **Review workload** → click **Calculate savings**.  
 **Narration:**
 > "On `/calculator`, engineers enter aggregate workload metrics—no API keys or prompts saved, only validated drafts in `localStorage`. Clicking **Review workload** checks context windows, output caps, and exact `BigInt` token totals before **Calculate savings** runs our deterministic `pico-USD` optimization engine.
-> For this support chat workload, monthly spend drops from **\$2,200.00 to \$1,402.50**—saving **\$797.50 a month (36.3%)** across model downgrades, prompt caching, and batch processing without double-counting discounts. Provisional recommendations stay isolated from primary savings, Meterline's 20% committed-capacity benchmark stays clearly separated, and Recharts charts render distinct currency axis ticks alongside editable assumptions."
+> For this support chat workload, monthly spend drops from **\$2,200.00 to \$1,402.50**—saving **\$797.50 a month (36.3%)** via **\$550.00** in quality-matched model downgrade savings plus **\$247.50** from asynchronous batching (with **\$0.00** caching savings on this prefix length)—without double-counting discounts. Provisional recommendations stay isolated from primary savings, Meterline's 20% committed-capacity benchmark stays clearly separated, and Recharts charts render distinct currency axis ticks alongside editable assumptions."
 
 ---
 
