@@ -1,7 +1,7 @@
 # TokenWise — Test Suite Documentation (`TESTS.md`)
 
 **Test Runner:** Vitest `5.1.2` (`vitest.config.mts`)  
-**Current Total (Day 5 — `2026-12-21`):** **14 Vitest files, 124 passing unit/integration tests + 11 real PostgreSQL 16 integration checks (`scripts/verify-postgres-security.mjs`)**
+**Current Total (Day 5 Milestone 9 — `2026-12-21`):** **14 Vitest files, 125 passing unit/integration tests + 11 real PostgreSQL 16 integration checks (`scripts/verify-postgres-security.mjs`)**
 
 ---
 
@@ -172,16 +172,15 @@ npm run test:watch
   11. Pre-midnight UTC rollover settlement, persistent global overrun halt across UTC dates (`budget_halted`), and fail-closed RPC validation (`cap > $5`, invalid model, non-UTC date).
 - **Remaining limitation:** Three capped live Gemini `3.5-flash-lite` smoke tests passed on `2026-12-20` (`$0.003783` total actual cost, `thoughtsTokenCount: 0`, `promptTokenCount = countTokens + 1`), and `d3-ai-review-live-replay.png` captured Scenario 3 rendered cleanly in `/calculator` (`0` console/hydration/page errors, `0 px` overflow, `leaksRawPrompt: false`). `INTAKE_ENABLED` remains `false` by default; `3` smoke tests do not guarantee universal future billing behavior.
 
-### 14. [tests/milestone6-charts-leads.test.tsx](file:///d:/TokenWise-LLM%20Cost%20Optimizer/tests/milestone6-charts-leads.test.tsx) — `4` tests (Day 4 Milestone 6)
-- **Purpose:** Tests pure chart data transformation directly from `PortfolioOptimizationResult`, accessible SSR rendering of `SavingsCharts` (including zero-savings fallback) and `MeterlineCtaCard`, strict `LeadCaptureSchema` bounds, and `POST /api/leads` (`413` oversized body, `400` invalid email, `429` rate limit with `Retry-After`, `201` mocked persistence, and fail-closed `503`).
-- **Browser verification (`verify-m6.mjs`):** Verified `/calculator` desktop (`1280x800`) and mobile (`375x812`) with `4` rendered Recharts SVGs, `0 px` horizontal overflow, `0` console errors, `0` page errors, and `0` hydration warnings. Screenshots saved at `docs/screenshots/d4-charts-cta-desktop.png` and `docs/screenshots/d4-charts-cta-mobile.png`.
+### 14. [tests/milestone6-charts-leads.test.tsx](file:///d:/TokenWise-LLM%20Cost%20Optimizer/tests/milestone6-charts-leads.test.tsx) — `5` tests (Day 4 Milestone 6 + Day 5 Milestone 9)
+- **Purpose:** Tests pure chart data transformation directly from `PortfolioOptimizationResult`, `computeUsdAxisTicks` / `formatUsdAxisTick` duplicate-label prevention (`$2k`, `$2M`, sub-dollar ranges), accessible SSR rendering of `SavingsCharts` (including zero-savings fallback) and `MeterlineCtaCard`, strict `LeadCaptureSchema` bounds, and `POST /api/leads` (`413` oversized body, `400` invalid email, `429` rate limit with `Retry-After`, `201` mocked persistence, and fail-closed `503`).
+- **Browser verification (`verify-m6.mjs`, `verify-m9.mjs`):** Verified `/calculator` desktop (`1280x800`) and mobile (`375x812`) with `0 px` horizontal overflow, `0` console/page/hydration errors, clean Y-axis ticks on Example A (`$0`, `$600`, `$1.2k`, `$1.8k`, `$2.4k` and `$0`, `$150`, `$300`, `$450`, `$600`), and updated chart verification screenshot `docs/screenshots/m9-charts-fixed.png`.
 
 ### 15. [tests/milestone7-reports-email.test.tsx](file:///d:/TokenWise-LLM%20Cost%20Optimizer/tests/milestone7-reports-email.test.tsx) — `4` tests (Day 4 Milestone 7)
 - **Purpose:** Tests `144`-bit slug uniqueness/regex, strict `PublicReportSnapshotSchema` PII rejection (`userEmail`, `rawPrompt`), `POST /api/reports` (`413`, `201`), `GET /api/reports/[slug]` (`200` public, `404` private/missing, `400` invalid slug), Resend email delivery (`503` unconfigured, `502` missing message ID, `200` confirmed provider ID), and `SaveAndSharePanel` SSR rendering.
-- **Browser & endpoint check (`verify-m7.mjs`):** Confirmed `/api/reports/bad` → `400`, `/r/.../opengraph-image` → `200` (`image/png`), `0 px` desktop overflow, `0` page/hydration errors, and captured `docs/screenshots/d4-share-panel-desktop.png`.
+- **Browser & endpoint check (`verify-m7.mjs` & Milestone 9 live Production checks):** Confirmed `/api/reports/bad` → `400`, `/r/.../opengraph-image` → `200` (`image/png`, `32,908` bytes on Production), `0 px` desktop overflow, `0` page/hydration errors, and `POST /api/intake` `503 SERVICE_DISABLED` on Production.
 
-## Planned Tests (Day 5 — Not Implemented Yet)
+## Completed Milestone 9 QA & Performance Summary (`2026-12-21`)
 
-- Live end-to-end verification after applying `20261220000001_leads.sql` & `20261220000002_reports.sql`, optional live Resend smoke test, Vercel deployment check, and final mobile Lighthouse `85+` optimization pass.
-- **Days 4–5 — Report API & Rate-Limit Tests:**
-  - Report persistence, unique public slug lookup, and rate-limit/budget guard enforcement.
+- **Mobile Lighthouse (after Milestone 9 dynamic-import & `prefetch={false}` optimization, local `next start`):** `/` scored **`88` Performance / `100` Accessibility / `100` Best Practices / `100` SEO** (`FCP 1.0 s`, `LCP 2.7 s`, `TBT 380 ms`, `CLS 0`), and `/calculator` scored **`93` Performance / `100` Accessibility / `100` Best Practices / `100` SEO** (`FCP 0.9 s`, `LCP 3.0 s`, `TBT 130 ms`, `CLS 0.019`) — up from the pre-optimization `62eff35` deployed baseline (`71` and `68` Performance). Re-auditing Production after pushing Milestone 9 changes remains pending push approval.
+- **Security audit (`npm audit`):** `0` production and `0` total vulnerabilities.

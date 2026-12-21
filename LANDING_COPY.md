@@ -2,7 +2,7 @@
 
 **Client:** Meterline  
 **Category:** LLM API Cost Optimization  
-**Status:** Implemented on `/` (Day 2 Milestone 4 — Reproducible Engine Preview)
+**Status:** Implemented on `/` (landing copy updated for Milestone 9 consistency)
 
 ---
 
@@ -45,7 +45,7 @@ TokenWise tracks verified public API rate cards across six provider categories:
 ## Frequently Asked Questions (5 Genuine Questions)
 
 ### 1. Is my data stored?
-TokenWise runs locally in your browser without accounts or backend databases. Your manual workload entries are saved locally in your browser's `localStorage` so your draft survives page reloads. We never store API keys, emails, or confidential prompts in `localStorage`. In Day 4+, saving or sharing a report by URL or email will be strictly opt-in and will store only structured workload metrics and calculated results.
+Unsaved manual workloads run locally in your browser's `localStorage` without user accounts, API keys, or confidential prompt retention. Saving or emailing a sanitized report link (`/r/[slug]`) is strictly opt-in and excludes personal emails and raw prompts.
 
 ### 2. How accurate is this?
 TokenWise sources token rates, caching rules, batch discounts, and context-length cliffs directly from official provider pricing pages (verified `2026-12-18`). All financial calculations in the deterministic cost engine are computed with exact arithmetic—never guessed by an LLM. Scenario assumptions such as warm cache hit rates (`80%`) and routing shares (`40%`) are editable, and task-specific quality tiers (`Frontier`, `Capable`, `Economy`) remain directional baselines requiring evals before migrating traffic.
@@ -56,5 +56,5 @@ No. TokenWise is free, requires no sign-up, and never asks for your OpenAI, Anth
 ### 4. What optimization strategies does TokenWise evaluate?
 The deterministic optimization engine models five strategies without double-counting: task-appropriate model downgrades, prompt/context caching (accounting for minimum token thresholds, TTL write fees, and explicit storage), asynchronous batch processing (respecting non-stacking rules and DeepSeek's off-peak UTC scheduling), multi-tier request routing, and a separate illustrative `20%` Meterline committed-capacity benchmark.
 
-### 5. What is live today vs. coming in later phases?
-Today provides the landing page, verified 21-model pricing catalog (`PRICING_SOURCES.md`), task-specific model tier guide (`MODEL_TIERS.md`), and the full deterministic savings calculator (`/calculator`). Optional natural-language intake ships on Day 3, and database-backed saved/shared reports ship on Day 4+.
+### 5. What works without sign-in or server AI features?
+You can use the verified 21-model pricing catalog, deterministic baseline/optimization calculator, Recharts savings charts, and opt-in saved shareable reports (`/r/[slug]`) on `/calculator` with zero API keys. Optional AI workload extraction is rate-limited and may be disabled in public environments while manual entry remains fully available.

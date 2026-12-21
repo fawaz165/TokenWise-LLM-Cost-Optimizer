@@ -1,6 +1,6 @@
 # TokenWise — System Architecture (`ARCHITECTURE.md`)
 
-**Status:** Day 2 Milestone 4 (Calculator Engine Integration & Reproducible Preview) Implemented; Days 3–5 Layers Planned
+**Status:** Days 1–5 Milestones 1–9 Implemented & Deployed (`https://token-wise-llm-cost-optimizer.vercel.app`; public AI intake intentionally gated `false`); Day 6 Launch Docs & Interviews Pending
 **Client:** Meterline
 
 ---
@@ -57,31 +57,31 @@ Day 1 establishes a cleanly layered Next.js App Router application with zero ext
 
 ---
 
-## 3. System Architecture Diagram (Implemented vs. Planned)
+## 3. System Architecture Diagram (Live Production vs. Protected Preview Gated)
 
 ```mermaid
 flowchart TB
   User["User Browser (Desktop / Mobile)"]
 
-  subgraph Day1["Implemented (Day 1 - Day 2 M4)"]
-    Landing["/ Landing Page (Server Components)"]
-    CalcUI["/calculator Form, Review & Results UI (Client Components)"]
+  subgraph Implemented["Implemented & Live in Production (Days 1 - 5)"]
+    Landing["/ Landing Page (Server Components, prefetch=false on CTA)"]
+    CalcUI["/calculator Form & Deterministic Review (Lazy Charts/Results via next/dynamic)"]
     Zod["Zod Validation & Types (src/lib/validation)"]
     Catalog["Verified Pricing Catalog (21 Models, 6 Providers)"]
     LocalStore["Versioned localStorage (tokenwise.workloads.v1)"]
-    BaselineEngine["Day 2 M1: Baseline Cost Engine (BigInt + pico-USD)"]
-    RecEngine["Day 2 M2: Quality-Aware Model Recommendations"]
-    OptEngine["Day 2 M3: 5-Strategy Optimizer (No Double Counting)"]
+    BaselineEngine["Baseline Cost Engine (BigInt + pico-USD)"]
+    RecEngine["Quality-Aware Model Recommendations"]
+    OptEngine["5-Strategy Optimizer (No Double Counting)"]
+    Charts["Recharts Cost & Strategy Charts (Dynamic Chunk)"]
+    Supabase["Supabase PostgreSQL (Leads & Saved Reports RPCs)"]
+    ShareRoute["/r/[slug] Public Report + ImageResponse OG"]
+    Resend["POST /api/reports/email (Resend Server-Only)"]
   end
 
-  subgraph Planned["Planned (Days 3-5)"]
-    IntakeAPI["Day 3: POST /api/intake (Server Route Handler)"]
-    Gemini["Day 3: Gemini API (Structured JSON Extraction Only)"]
-    RateLimit["Day 5: DB Rate Limit & Daily LLM Budget Guard"]
-    Charts["Day 4: Recharts Cost Visualizations"]
-    Supabase["Day 4: Supabase PostgreSQL (Saved & Shared Reports)"]
-    ShareRoute["Day 4: /r/[slug] Public Report + ImageResponse OG"]
-    Resend["Day 4: Resend Transactional Email"]
+  subgraph Gated["Implemented & Verified on Protected Preview (Gated Off in Production)"]
+    IntakeAPI["POST /api/intake (HTTP 503 SERVICE_DISABLED unless INTAKE_ENABLED=true)"]
+    RateLimit["Supabase Rate Limit (5/60s) & $5/day Atomic Budget Guard"]
+    Gemini["Gemini 3.5 Flash-Lite (Structured JSON Extraction Only)"]
   end
 
   User --> Landing
@@ -99,15 +99,15 @@ flowchart TB
   RecEngine --> OptEngine
   Catalog -->|"Cache, batch & off-peak rules"| OptEngine
   OptEngine -->|"Deterministic KPIs, strategy & workload cards"| CalcUI
+  OptEngine --> Charts
+  OptEngine -->|"Opt-in server-computed save"| Supabase
+  Supabase --> ShareRoute
+  OptEngine -->|"Opt-in sanitized summary"| Resend
 
-  User -.->|"Day 3 natural-language prompt"| IntakeAPI
+  User -.->|"Protected Preview / gated intake"| IntakeAPI
   IntakeAPI -.-> RateLimit
   IntakeAPI -.-> Gemini
   Gemini -.->|"Validated via Zod"| Zod
-  OptEngine -.-> Charts
-  OptEngine -.->|"Save report"| Supabase
-  Supabase -.-> ShareRoute
-  OptEngine -.->|"Email summary"| Resend
 ```
 
 ### Optimization Pipeline Order & Double-Counting Prevention (Milestone 3)
@@ -125,12 +125,12 @@ flowchart TB
 
 ## 4. Data Flow
 
-1. **Manual Intake & Deterministic Analysis (Implemented Today):**
-   User edits workload rows in `WorkloadCalculator` → RHF + `zodResolver(CalculatorFormSchema)` validates fields and provider/model catalog membership → valid edits serialize into `localStorage` (`tokenwise.workloads.v1`) and invalidate any prior results so stale totals cannot remain visible → **Review workload** opens `WorkloadSummaryReview` → **Calculate savings** calls `runCalculatorAnalysis` (`calculatePortfolioBaseline` + `optimizePortfolio`) and renders `OptimizationResultsPanel` + `WorkloadResultCard` with editable `CalculatorAssumptions` and separate committed-capacity comparison.
-2. **Natural-Language Intake (Planned Day 3):**
-   User submits plain-English workload description → `POST /api/intake` checks rate limit & daily LLM budget → Gemini extracts candidate JSON + `inferredMetadata` → server validates against `WorkloadListSchema` → user reviews and adjusts inferred fields in `/calculator`.
-3. **Optimization & Report Sharing (Planned Days 2 & 4):**
-   Validated workloads + `PRICING_MODELS` enter the deterministic engine → outputs monthly/annual baseline + strategy savings → rendered with Recharts and optionally persisted to Supabase for public `/r/[slug]` sharing or Resend email delivery.
+1. **Manual Intake & Deterministic Analysis (Live in Production):**
+   User edits workload rows in `WorkloadCalculator` → RHF + `zodResolver(CalculatorFormSchema)` validates fields and provider/model catalog membership → valid edits serialize into `localStorage` (`tokenwise.workloads.v1`) and invalidate any prior results so stale totals cannot remain visible → **Review workload** opens `WorkloadSummaryReview` → **Calculate savings** calls `runCalculatorAnalysis` (`calculatePortfolioBaseline` + `optimizePortfolio`) and renders lazily loaded `OptimizationResultsPanel` + `SavingsCharts` + `WorkloadResultCard` with editable `CalculatorAssumptions` and separate committed-capacity comparison.
+2. **Natural-Language Intake (Verified on Protected Preview; Gated `false` on Production):**
+   User submits plain-English workload description → `POST /api/intake` checks `INTAKE_ENABLED=true`, rate limit (`5 req / 60s`), `:countTokens`, and atomic `$5/day` UTC reservation → `gemini-3.5-flash-lite` extracts candidate draft JSON → server normalizes & validates against `IntakeExtractionPayloadSchema` → user reviews and confirms fields in `/calculator` before deterministic calculation.
+3. **Optimization & Report Sharing (Live in Production):**
+   Validated workloads + `PRICING_MODELS` enter the deterministic engine → rendered with dynamic Recharts charts → optionally saved via `POST /api/reports` (recomputed deterministically server-side in Supabase) for public `/r/[slug]` sharing, `/r/[slug]/opengraph-image`, or opt-in Resend email delivery.
 
 ---
 
@@ -147,8 +147,8 @@ flowchart TB
 ## 6. Server & Client Boundaries
 
 - **Server Components (default):** `RootLayout`, `HomePage`, all landing sections except `Navbar` and `FaqSection`, `CalculatorPage`, `WorkloadGlossary`, and `Footer`.
-- **Client Components (`"use client"`):** Strictly bounded to `Navbar` (mobile drawer state), `FaqSection` (accordion state), `WorkloadCalculator` (RHF + `localStorage` hydration), `WorkloadCard` (dynamic provider-filtered `useWatch`), and `WorkloadSummaryReview` (focus management on submit).
-- **Future Server-Only Boundaries (Days 3–5):** `GEMINI_API_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, and `RESEND_API_KEY` will never be exposed to client bundles.
+- **Client Components (`"use client"`):** Strictly bounded to `Navbar` (mobile drawer state), `FaqSection` (accordion state), `WorkloadCalculator` (RHF + `localStorage` hydration), `WorkloadCard`, `WorkloadSummaryReview`, `NaturalLanguageIntake`, and dynamically loaded (`next/dynamic`) leaves (`ExtractedWorkloadReview`, `OptimizationResultsPanel`, `SavingsCharts`) so `/` and initial `/calculator` loads never parse `recharts` or heavy review UI upfront.
+- **Strict Server-Only Boundaries:** `GEMINI_API_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `INTAKE_IP_HASH_SECRET`, and `RESEND_API_KEY` are never exposed to client bundles.
 
 ---
 

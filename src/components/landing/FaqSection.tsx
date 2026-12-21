@@ -14,7 +14,7 @@ const FAQ_ITEMS: readonly FaqItem[] = [
     id: "data-stored",
     question: "Is my data stored?",
     answer:
-      "TokenWise runs locally in your browser without user accounts or a server database. Manual workload entries stay only in your browser's localStorage so drafts survive reloads, and we never store API keys, email addresses, or confidential prompts. In Day 4+, saving or sharing a report by URL or email will be strictly opt-in.",
+      "Unsaved manual workloads run locally in your browser's localStorage without user accounts, API keys, or confidential prompt retention. Saving or emailing a sanitized report link (/r/[slug]) is strictly opt-in and excludes personal emails and raw prompts.",
   },
   {
     id: "accuracy",
@@ -36,9 +36,9 @@ const FAQ_ITEMS: readonly FaqItem[] = [
   },
   {
     id: "roadmap",
-    question: "What works today versus in upcoming development days?",
+    question: "What works without sign-in or server AI features?",
     answer:
-      "Today provides this landing page, the verified 21-model pricing catalog, task-specific model quality tiers, and the full deterministic savings calculator on /calculator. Natural-language workload intake joins on Day 3, and database-backed saved/shareable reports join on Day 4+.",
+      "You can use the verified 21-model pricing catalog, deterministic baseline/optimization calculator, Recharts savings charts, and opt-in saved shareable reports (/r/[slug]) on /calculator with zero API keys. Optional AI workload extraction is rate-limited and may be disabled in public environments while manual entry remains fully available.",
   },
 ];
 

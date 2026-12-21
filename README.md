@@ -111,15 +111,14 @@ See [ARCHITECTURE.md](file:///d:/TokenWise-LLM%20Cost%20Optimizer/ARCHITECTURE.m
 
 ---
 
-## Current Status & Known Limitations (Milestone 8 Complete — Pre-Milestone 9 QA)
+## Current Status & Known Limitations (Milestone 9 QA Complete Locally — Pre-Day 6)
 
-- **Public Production deployment:** Live at `https://token-wise-llm-cost-optimizer.vercel.app` with calculator, Recharts savings charts, rate-limited lead capture (`POST /api/leads`), server-computed saved reports (`POST /api/reports`), `/r/[slug]` sharing, dynamic `ImageResponse` OG cards, and Resend email delivery (`onboarding@resend.dev` sandbox restricted to the registered Resend owner email without a custom domain).
+- **Public Production deployment:** Live at `https://token-wise-llm-cost-optimizer.vercel.app` with calculator, Recharts savings charts (`m9-charts-fixed.png`), rate-limited lead capture (`POST /api/leads`), server-computed saved reports (`POST /api/reports`), `/r/[slug]` sharing, dynamic `ImageResponse` OG cards (`32,908` bytes), and Resend email delivery (`onboarding@resend.dev` sandbox restricted to the registered Resend owner email without a custom domain).
 - **Protected AI Preview verified, Production AI disabled:** Example A succeeded end-to-end on the Vercel Auth-protected `preview/gemini-test` deployment (`91de124`), including calculator transfer (`$2,200` → `$1,402.50`, `36.3%` savings) without extra AI calls; public Production `POST /api/intake` remains `503 SERVICE_DISABLED`.
-- **Browser-local drafts:** Unsaved calculator drafts persist solely in browser `localStorage` (`tokenwise.workloads.v1`); saving a public snapshot explicitly uses `POST /api/reports`.
-- **Pending Milestone 9 Final QA items:**
-  - Fix duplicate rounded chart-axis tick labels in `SavingsCharts.tsx`.
-  - Mobile Lighthouse Performance `>= 85` optimization pass (Day 2 local `next start` baseline: `/` `83` Performance, `/calculator` `84` Performance, `100` Accessibility / Best Practices / SEO).
-  - Final 14-doc traceability audit, confirmed Days 4–5 working hours in `BUILD_LOG.md`, and temporary `preview/gemini-test` branch cleanup decision.
+- **Milestone 9 optimizations & QA (local commits pending push):**
+  - Eliminated duplicate rounded currency chart ticks (`$0`, `$600`, `$1.2k`, `$1.8k`, `$2.4k` via `computeUsdAxisTicks`) with `125` passing Vitest tests (`14` files) and `0` `npm audit` vulnerabilities.
+  - Optimized bundle splitting (`next/dynamic` on charts/results/AI review + `prefetch={false}` on `/` calculator links), raising local `next start` mobile Lighthouse scores to **`88` Performance (`/`)** and **`93` Performance (`/calculator`)** with `100` Accessibility, Best Practices, and SEO (pre-fix deployed Production scored `71`/`68`; Production re-audit awaits push).
+- **Pending Day 6 items:** Finalize Day 6 launch docs (`GTM.md`, `UNIT_ECONOMICS.md`, `METRICS.md`), conduct 3 real customer interviews (`CUSTOMER_CONVERSATIONS.md`), confirm actual Dec 20–21 hours in `BUILD_LOG.md`, decide on `preview/gemini-test` branch cleanup, and record final demo video.
 
 ---
 

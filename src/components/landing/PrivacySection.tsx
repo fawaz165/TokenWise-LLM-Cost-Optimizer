@@ -5,7 +5,7 @@ const PILLARS = [
     icon: Scale,
     title: "Deterministic math only",
     description:
-      "When natural-language intake launches on Day 3, the LLM only parses structured fields. All pricing lookups, threshold checks, and savings math already run in deterministic TypeScript.",
+      "When optional natural-language intake is enabled, the LLM only parses structured draft fields for review. All pricing lookups, threshold checks, and savings math run in deterministic TypeScript.",
   },
   {
     icon: Lock,
@@ -15,9 +15,9 @@ const PILLARS = [
   },
   {
     icon: HardDrive,
-    title: "Browser-local persistence today",
+    title: "Browser-local drafts by default",
     description:
-      "Manual workloads are stored only in your own browser's localStorage—no account creation, no background tracking, and no confidential prompt retention.",
+      "Manual workloads stay in your own browser's localStorage without account creation or prompt retention. Public report links are strictly opt-in and scrub personal emails.",
   },
   {
     icon: Eye,
