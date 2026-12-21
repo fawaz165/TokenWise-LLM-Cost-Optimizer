@@ -159,10 +159,16 @@ export function SaveAndSharePanel({
             Save, share, or email this report
           </h3>
           <p className="mt-1 text-xs leading-relaxed text-slate-600">
-            Saves an explicitly sanitized {result.workloads.length}-workload
-            snapshot (costs, strategies, and model comparisons only — no raw
-            prompts, emails, or IP addresses). Financial figures are verified
-            deterministically on the server.
+            Saves a public, read-only {result.workloads.length}-workload snapshot
+            accessible to anyone with the generated URL (marked{" "}
+            <code>noindex</code>, excludes raw prompts and IPs, and blocks or
+            replaces email-address patterns).{" "}
+            <strong className="font-semibold text-slate-800">
+              Privacy notice:
+            </strong>{" "}
+            Automated checks cannot guarantee full PII removal from free-text
+            report titles or workload names—avoid entering people&apos;s names,
+            confidential clients, or sensitive business details before saving.
           </p>
         </div>
       </div>

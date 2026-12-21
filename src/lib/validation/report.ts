@@ -123,8 +123,9 @@ function roundUsd(value: number): number {
 }
 
 /**
- * Builds an explicitly sanitized, PII-free `PublicReportSnapshot` directly
- * from a deterministic `PortfolioOptimizationResult`.
+ * Builds a minimal `PublicReportSnapshot` directly from a deterministic
+ * `PortfolioOptimizationResult`. Replaces email-address patterns in workload
+ * labels, though free-text names remain the caller's responsibility.
  */
 export function buildPublicReportSnapshot(
   result: PortfolioOptimizationResult,

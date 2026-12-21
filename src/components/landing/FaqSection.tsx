@@ -14,7 +14,7 @@ const FAQ_ITEMS: readonly FaqItem[] = [
     id: "data-stored",
     question: "Is my data stored?",
     answer:
-      "Unsaved manual workloads run locally in your browser's localStorage without user accounts, API keys, or confidential prompt retention. Saving or emailing a sanitized report link (/r/[slug]) is strictly opt-in and excludes personal emails and raw prompts.",
+      "Unsaved manual workloads run locally in your browser's localStorage without user accounts, API keys, or prompt storage. Saving or emailing a report link (/r/[slug]) is strictly opt-in, excludes raw prompts, blocks/replaces email-address patterns, and uses noindex metadata—avoid entering personal names or confidential company details in public report titles.",
   },
   {
     id: "accuracy",

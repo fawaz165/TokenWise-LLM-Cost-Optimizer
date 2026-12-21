@@ -44,12 +44,20 @@ export async function generateMetadata({
   if (!report) {
     return {
       title: "Report not found — TokenWise",
+      robots: {
+        index: false,
+        follow: false,
+      },
     };
   }
   const s = report.snapshot;
   return {
     title: `${report.title} — TokenWise`,
     description: `Estimated savings of ${fmtUsd(s.monthlySavingsUsd)}/mo (${s.savingsPercentage.toFixed(1)}%) across ${report.workloadCount} LLM workload(s).`,
+    robots: {
+      index: false,
+      follow: false,
+    },
     openGraph: {
       title: `${report.title} — TokenWise`,
       description: `Save an estimated ${fmtUsd(s.annualSavingsUsd)}/yr (${s.savingsPercentage.toFixed(1)}%) across ${report.workloadCount} workload(s).`,

@@ -1,5 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
+import { generateMetadata as generatePublicReportMetadata } from "@/app/r/[slug]/page";
 import { SaveAndSharePanel } from "@/components/calculator/SaveAndSharePanel";
 import {
   createResendEmailSender,
@@ -273,13 +274,19 @@ describe("Milestone 7 — Saved Reports, Public Sharing, OG Preview & Resend Ema
     expect(okJson.messageId).toBe("msg_confirmed_123");
   });
 
-  it("renders SaveAndSharePanel cleanly with privacy disclosure", () => {
+  it("renders SaveAndSharePanel with explicit public sharing privacy notice and sets noindex on /r/[slug] metadata", async () => {
     const { opt } = getSampleSnapshot();
     const html = renderToStaticMarkup(
       <SaveAndSharePanel result={opt} workloads={[...EXAMPLE_WORKLOADS]} />,
     );
     expect(html).toContain("Save, share, or email this report");
-    expect(html).toContain("no raw prompts, emails, or IP addresses");
+    expect(html).toContain("accessible to anyone with the generated URL");
+    expect(html).toContain("cannot guarantee full PII removal");
     expect(html).toContain("Save &amp; get share link");
+
+    const metadata = await generatePublicReportMetadata({
+      params: Promise.resolve({ slug: "invalid-slug" }),
+    });
+    expect(metadata.robots).toEqual({ index: false, follow: false });
   });
 });
