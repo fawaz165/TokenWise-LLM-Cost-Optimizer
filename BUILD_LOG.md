@@ -60,27 +60,41 @@
 
 ---
 
-## Day 3 Follow-Up Verification — 2026-12-20 *(Provisional — Day In Progress)*
+## Day 3 Follow-Up Verification — 2026-12-20
 
-**Hours worked:** 5 hours so far *(provisional; combined 2026-12-19 + 2026-12-20 total so far: 12 hours)*
+**Hours worked:** Accounted within December 20's confirmed 5-hour total below *(not double-counted; combined 2026-12-19 + 2026-12-20 total: 12 hours)*.
 
-**Shipped today:**
+**Shipped:**
 - Verified Supabase connectivity and zero-write PostgREST checks after migration apply (`HTTP 403 / 42501` direct table denials, `HTTP 401` unauthenticated RPC denial, `HTTP 400 / P0001` RPC guard rejections).
 - Ran `11/11` real PostgreSQL 16 integration & concurrency checks via [`scripts/verify-postgres-security.mjs`](file:///d:/TokenWise-LLM%20Cost%20Optimizer/scripts/verify-postgres-security.mjs) in a disposable Docker container (removed cleanly afterward), pushed `f2b3f3d` and `fa4a2d4`, and verified GitHub Actions CI run `50597208946` succeeded.
 - Verified official Gemini billing docs (`maxOutputTokens` combined pool, alerts vs native spend caps) and executed `3` capped live `gemini-3.5-flash-lite` smoke tests (`$0.003783` total actual spend, `thoughtsTokenCount: 0`, `countTokens + 1` input overhead), plus isolated headless Chrome E2E replay screenshot (`d3-ai-review-live-replay.png`).
 
-**Tomorrow (Day 4):** Recharts results visualizations, Supabase saved reports, public `/r/[slug]` sharing URLs, dynamic OG images, and Resend email delivery.
-
 ---
 
-## Day 4 — 2026-12-20 *(Provisional — Hours Pending Final Confirmation)*
+## Day 4 — 2026-12-20
 
-**Hours worked:** 5 hours so far on `2026-12-20` *(provisional — includes Day 3 follow-up verification + Day 4 Milestones 6–7; total recorded working hours across Days 1–4 so far: approximately 20 hours [Day 1 ~3h + Day 2 5h + Dec 19 7h + Dec 20 5h provisional])*.
+**Hours worked:** 5 hours *(final — covers all 2026-12-20 Day 3 follow-up verification, Day 4 Milestones 6–7, and evening Milestone 8 Supabase/Vercel/Resend/Option A Stage 1 setup; cumulative confirmed total across December 17–20: 20 hours)*.
 
-**Shipped today (`2026-12-20`):**
+**Shipped (`2026-12-20`):**
 - Milestone 6: Installed `recharts` (`0 vulnerabilities`), added `chart-data.ts`, `SavingsCharts.tsx`, `MeterlineCtaCard.tsx`, `POST /api/leads`, and `supabase/migrations/20261220000001_leads.sql`.
 - Milestone 7 & Pre-Push Security Audit: Added `supabase/migrations/20261220000002_reports.sql`, `report.ts` (`144`-bit `share_slug` + email-PII scrub/rejection), server-side snapshot recomputation inside `POST /api/reports`, `GET /api/reports/[slug]`, server-only Resend email client (`POST /api/reports/email`), `/r/[slug]` share page, dynamic `ImageResponse` Open Graph preview, `SaveAndSharePanel.tsx`, and `122` passing automated tests across `14` files.
+- Milestone 8 Stage 1 setup: Applied `20261220000001_leads.sql` and `20261220000002_reports.sql` in Supabase, deployed Production (`af664f1` / `a12015a`) to Vercel, verified live report/OG/rate-limit/Resend (`01a292e5-...`), and wired `createGeminiIntakeClient` behind `INTAKE_ENABLED=false`.
 
 **Learned:** Accepting client-calculated financial snapshots in a public-report API creates a spoofing vector; recomputing snapshots deterministically on the server from canonical workloads and stripping email PII from free-text titles/labels closes both manipulation and accidental data exposure.
 
-**Next (Day 5 — 2026-12-21):** Apply `20261220000001_leads.sql` and `20261220000002_reports.sql` in Supabase after backup, deploy to Vercel, run live end-to-end verification and production Lighthouse `90+`/`95+` optimization, and audit all 14 assignment docs before submission.
+---
+
+## Day 5 — 2026-12-21 *(Provisional — Day In Progress)*
+
+**Hours worked:** 5 hours so far *(provisional — cumulative total so far across December 17–21: 25 hours [3h + 5h + 7h + 5h + 5h provisional])*.
+
+**Shipped today (`2026-12-21`):**
+- Diagnosed protected Preview deployment routing (`preview/gemini-test` vs `main`), shipped minimal intake UI fixes (`a41ffcd`), investigated `503 PROVIDER_ERROR` against smoke tests, and shipped targeted Gemini fixes (`91de124`: flat schema matching smoke tests, aligned `:countTokens`/`generateContent` payloads, sanitized `[TokenWise AI]` logs) while keeping Production `INTAKE_ENABLED=false`.
+- Closed Milestone 8 (`62eff35`, CI `50790400846`) after verifying one authorized live protected Preview extraction on `91de124` (`Example A`, `HTTP 200`, `3.29s`, `1` workload Ready, settled `actual_pico_usd = 933,600,000` / `$0.0009336` estimate, daily `settled_pico_usd = 325,746,400,000`, `halted = false`, deterministic calculator transfer `$2,200` → `$1,402.50` / `36.3%` savings).
+- Completed Milestone 9 fixes & QA locally (`ff28fa8`, `b3bfba4`, `d2ea7da`): eliminated duplicate rounded USD chart ticks (`computeUsdAxisTicks` + `formatUsdAxisTick`, screenshot `m9-charts-fixed.png`), lazy-loaded `SavingsCharts` / `OptimizationResultsPanel` / `ExtractedWorkloadReview` and disabled landing CTA prefetching (raising local `next start` mobile Lighthouse to `88` `/` and `93` `/calculator` Performance with `100` A11y/BP/SEO), updated landing copy, audited all 14 docs (framing earlier schema failure accurately as a suspected cause), and passed `npm ci`, `lint`, `typecheck`, `125` Vitest tests, `build`, `npm audit` (`0` vulnerabilities), and `git diff --check`.
+
+**Learned:** Grouping all `503` responses before checking `MISSING_CONFIG`/`INVALID_CONFIG` hides root causes, complex JSON Schemas accepted by `:countTokens` are suspected of failing constrained-decoding compilation on `generateContent`, and Next.js `<Link>` prefetching can pull heavy `/calculator` chart libraries onto `/` unless disabled or code-split.
+
+**Next / Remaining:**
+- Confirm final December 21 working hours when today's work completes.
+- Re-measure mobile Lighthouse on deployed Production after pushing Milestone 9 commits, decide on `preview/gemini-test` cleanup, and complete Day 6 deliverables (`CUSTOMER_CONVERSATIONS.md`, `GTM.md`, `UNIT_ECONOMICS.md`, `METRICS.md`, demo video).
