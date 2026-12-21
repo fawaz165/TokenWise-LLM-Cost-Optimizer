@@ -1,6 +1,3 @@
-import {
-  IntakeExtractionPayloadSchema,
-} from "@/lib/ai/intake-schema";
 import type {
   IntakeErrorPayload,
   IntakeExtractionResult,
@@ -246,6 +243,9 @@ export async function requestWorkloadExtraction(
     };
   }
 
+  const { IntakeExtractionPayloadSchema } = await import(
+    "@/lib/ai/intake-schema"
+  );
   const parsedPayload = IntakeExtractionPayloadSchema.safeParse(record.data);
   if (!parsedPayload.success) {
     return {

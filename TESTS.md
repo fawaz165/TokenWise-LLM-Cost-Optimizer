@@ -1,7 +1,7 @@
 # TokenWise — Test Suite Documentation (`TESTS.md`)
 
 **Test Runner:** Vitest `5.1.2` (`vitest.config.mts`)  
-**Current Total (Day 5 Milestone 9 — `2026-12-21`):** **14 Vitest files, 125 passing unit/integration tests + 11 real PostgreSQL 16 integration checks (`scripts/verify-postgres-security.mjs`)**
+**Current Total (Day 5–6 Final Polish — `2026-12-21`):** **14 Vitest files, 126 passing unit/integration tests + 11 real PostgreSQL 16 integration checks (`scripts/verify-postgres-security.mjs`)**
 
 ---
 
@@ -19,8 +19,8 @@ npm run test:watch
 
 ## Existing Tests (Implemented — Day 1)
 
-### 1. [tests/smoke.test.ts](file:///d:/TokenWise-LLM%20Cost%20Optimizer/tests/smoke.test.ts) — `1` test
-- **Purpose:** Verifies Vitest executes TypeScript test files with `@/*` path alias resolution configured.
+### 1. [tests/smoke.test.ts](file:///d:/TokenWise-LLM%20Cost%20Optimizer/tests/smoke.test.ts) — `2` tests
+- **Purpose:** Verifies Vitest executes TypeScript test files with `@/*` path alias resolution and validates `/robots.txt` policies (`src/app/robots.ts` allows `/` and `/calculator`, disallows `/api/` and `/r/`).
 
 ### 2. [tests/pricing-catalog.test.ts](file:///d:/TokenWise-LLM%20Cost%20Optimizer/tests/pricing-catalog.test.ts) — `6` tests
 - **Purpose:** Validates structural integrity and audit rules for the 21-model verified pricing catalog:
