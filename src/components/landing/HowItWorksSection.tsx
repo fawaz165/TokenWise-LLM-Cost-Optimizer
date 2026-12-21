@@ -21,7 +21,7 @@ const STEPS = [
   {
     step: "03",
     icon: Share2,
-    status: "Planned (Day 4)",
+    status: "Available today",
     title: "Review, save, and share the plan",
     description:
       "Inspect per-workload trade-offs and export a structured report via email or unique public URL for your engineering team or founders to review before running evals.",
