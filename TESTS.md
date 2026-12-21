@@ -1,7 +1,7 @@
 # TokenWise — Test Suite Documentation (`TESTS.md`)
 
 **Test Runner:** Vitest `5.1.2` (`vitest.config.mts`)  
-**Current Total (Day 4 Milestone 7 — `2026-12-20`):** **14 Vitest files, 122 passing unit/integration tests + 11 real PostgreSQL 16 integration checks (`scripts/verify-postgres-security.mjs`)**
+**Current Total (Day 5 — `2026-12-21`):** **14 Vitest files, 124 passing unit/integration tests + 11 real PostgreSQL 16 integration checks (`scripts/verify-postgres-security.mjs`)**
 
 ---
 
@@ -112,7 +112,7 @@ npm run test:watch
 
 - **Isolated Headless Chrome (`playwright-core` against local `next start`):** Verified `/` and `/calculator` across desktop (`1280x800`) and mobile (`375x812`) with `0` console errors, `0` React hydration warnings, `0` page errors, `0 px` horizontal overflow, `-17 px` KPI card right-edge clearance (zero card overflow), working Hero CTA navigation, demo load -> review -> calculate -> `80%` to `95%` cache-hit recalculation (`$31,140.30` -> `$31,806.98`), `150%` invalid-assumption pause + reset, `localStorage` reload persistence (`2` workloads), and immediate stale-result clearing + warning notice after editing `requestsPerMonth`.
 
-### 9. [tests/intake-gemini.test.ts](file:///d:/TokenWise-LLM%20Cost%20Optimizer/tests/intake-gemini.test.ts) — `9` tests (Day 3 Milestone 1 — Mocked)
+### 9. [tests/intake-gemini.test.ts](file:///d:/TokenWise-LLM%20Cost%20Optimizer/tests/intake-gemini.test.ts) — `11` tests (Day 3 Milestone 1 + Day 5 Preview Fixes — Mocked)
 - **Purpose:** Verifies server-only Gemini integration boundaries, strict draft validation, safe error mapping, usage metadata accounting, and disabled public endpoint safety without live API calls:
   1. Server env configuration validation, defaults, missing key (`MISSING_CONFIG`), and invalid bounds without leaking secrets.
   2. Valid single-workload structured extraction and normalized `usageMetadata`.
@@ -121,8 +121,10 @@ npm run test:watch
   5. Rejects malformed JSON and schema-violating payloads (including unexpected extra keys like `estimatedSavingsPercent`).
   6. Maps timeout/cancellation (`TIMEOUT`, `504`) and raw provider errors (`PROVIDER_ERROR`, `503`) safely without leaking secret strings.
   7. Confirms `thoughtsTokenCount` is included in `billableOutputTokenCount` without double-counting inside `totalTokenCount`.
-  8. Confirms `buildGeminiIntakeJsonSchema()` strips `$schema` header cleanly.
-  9. Confirms `POST /api/intake` returns HTTP `503` `SERVICE_DISABLED` without invoking Gemini.
+  8. Confirms `buildGeminiIntakeJsonSchema()` outputs a flat smoke-test-compatible JSON Schema without `$schema`, `anyOf`, numeric range bounds, or string/array length bounds.
+  9. Verifies `countInputTokens` and `extractWorkloadDrafts` transmit identical `systemInstruction`, `contents`, and `generationConfig` (without `candidateCount`) using an offline mock `fetchImpl`.
+  10. Verifies `extractSafeUpstreamErrorInfo` and sanitized `console.error` diagnostics log `{ stage, model, errorName, upstreamStatus, upstreamCode }` while redacting API keys and user prompts.
+  11. Confirms `POST /api/intake` returns HTTP `503` `SERVICE_DISABLED` without invoking Gemini.
 
 ### 10. [tests/intake-validation.test.ts](file:///d:/TokenWise-LLM%20Cost%20Optimizer/tests/intake-validation.test.ts) — `8` test groups (`24+` assertions, Day 3 Milestone 2 — Mocked)
 - **Purpose:** Comprehensive regression suite covering deterministic normalization, catalog resolution, provenance consistency, prompt-injection containment, and draft-to-canonical conversion without live Gemini credentials:
@@ -135,7 +137,7 @@ npm run test:watch
   7. Mocked prompt-injection containment verifying system/user separation, rejection of injected extra fields (`apiKey`, `savingsPercent`), and rejection of markdown-wrapped JSON.
   8. Complete draft conversion to canonical `WorkloadSchema` and strict rejection of incomplete drafts at the calculation boundary.
 
-### 11. [tests/intake-ui.test.tsx](file:///d:/TokenWise-LLM%20Cost%20Optimizer/tests/intake-ui.test.tsx) — `8` tests (Day 3 Milestone 3 — Mocked)
+### 11. [tests/intake-ui.test.tsx](file:///d:/TokenWise-LLM%20Cost%20Optimizer/tests/intake-ui.test.tsx) — `10` tests (Day 3 Milestone 3 + Day 5 UI Regression — Mocked)
 - **Purpose:** Verifies client-side intake isolation, error mapping, illustrative examples, accessible input modes, editable draft review rendering, and max-10 enforcement without paid Gemini calls:
   1. Confirms `src/lib/ai/intake-client.ts` import lines never reference `@google/genai`, `gemini-client`, `intake-service`, `./config`, or `GEMINI_API_KEY`.
   2. Confirms `3` illustrative examples reference valid catalog models (`claude-sonnet-5-5`, `gpt-6.3-astra`, `gemini-4-carbon`) plus incomplete Example C.

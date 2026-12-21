@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { POST as intakePost } from "@/app/api/intake/route";
 import {
   DEFAULT_GEMINI_MODEL,
@@ -8,8 +8,9 @@ import {
   DEFAULT_INTAKE_TIMEOUT_MS,
   loadIntakeConfig,
 } from "@/lib/ai/config";
-import { IntakeError } from "@/lib/ai/errors";
+import { extractSafeUpstreamErrorInfo, IntakeError } from "@/lib/ai/errors";
 import {
+  createGeminiIntakeClient,
   normalizeGeminiUsageMetadata,
   type IntakeLlmClient,
 } from "@/lib/ai/gemini-client";
@@ -326,11 +327,134 @@ describe("Gemini AI Intake Integration (Day 3 Milestone 1 — Mocked)", () => {
     expect(meta.totalTokenCount).toBe(1400);
   });
 
-  it("generates a clean Gemini-compatible JSON Schema without $schema header", () => {
+  it("generates a flat smoke-test-compatible JSON Schema without $schema, anyOf, or state-exploding bounds", () => {
     const schema = buildGeminiIntakeJsonSchema();
+    const serialized = JSON.stringify(schema);
     expect(schema.$schema).toBeUndefined();
     expect(schema.type).toBe("object");
+    expect(schema.additionalProperties).toBe(false);
     expect(schema.properties).toBeDefined();
+    expect(serialized).not.toContain('"anyOf"');
+    expect(serialized).not.toContain('"minimum"');
+    expect(serialized).not.toContain('"maximum"');
+    expect(serialized).not.toContain('"minLength"');
+    expect(serialized).not.toContain('"maxLength"');
+    expect(serialized).not.toContain('"minItems"');
+    expect(serialized).not.toContain('"maxItems"');
+    const workloadsProp = (
+      schema.properties as Record<string, Record<string, unknown> | undefined>
+    ).workloads;
+    const itemProps = (
+      workloadsProp?.items as
+        | { properties?: Record<string, { type?: unknown } | undefined> }
+        | undefined
+    )?.properties;
+    expect(itemProps?.name?.type).toEqual(["string", "null"]);
+    expect(itemProps?.requestsPerMonth?.type).toEqual(["integer", "null"]);
+    expect(itemProps?.repeatedPrefixPercent?.type).toEqual(["number", "null"]);
+  });
+
+  it("sends identical systemInstruction, contents, and generationConfig across countTokens and generateContent without candidateCount", async () => {
+    const capturedRequests: Array<{ url: string; body: Record<string, unknown> }> = [];
+    const mockFetch: typeof fetch = async (input, init) => {
+      const url = typeof input === "string" ? input : input.toString();
+      const body = JSON.parse(String(init?.body ?? "{}")) as Record<string, unknown>;
+      capturedRequests.push({ url, body });
+
+      if (url.includes(":countTokens")) {
+        return new Response(JSON.stringify({ totalTokens: 1018 }), {
+          status: 200,
+          headers: { "content-type": "application/json" },
+        });
+      }
+      return new Response(
+        JSON.stringify({
+          candidates: [
+            {
+              content: {
+                role: "model",
+                parts: [{ text: JSON.stringify({ summary: "ok", workloads: [], globalWarnings: [] }) }],
+              },
+            },
+          ],
+          usageMetadata: {
+            promptTokenCount: 1018,
+            candidatesTokenCount: 20,
+            thoughtsTokenCount: 0,
+            totalTokenCount: 1038,
+          },
+        }),
+        { status: 200, headers: { "content-type": "application/json" } },
+      );
+    };
+
+    const client = createGeminiIntakeClient(TEST_CONFIG, { fetchImpl: mockFetch });
+    const tokenCount = await client.countInputTokens?.({ description: "Sample workload" });
+    expect(tokenCount).toBe(1018);
+
+    await client.extractWorkloadDrafts({ description: "Sample workload" });
+    expect(capturedRequests).toHaveLength(2);
+
+    const countReq = capturedRequests[0]!.body.generateContentRequest as Record<string, unknown>;
+    const genBody = capturedRequests[1]!.body;
+
+    expect(countReq.systemInstruction).toEqual(genBody.systemInstruction);
+    expect(countReq.contents).toEqual(genBody.contents);
+    expect(countReq.generationConfig).toEqual(genBody.generationConfig);
+    expect(
+      (genBody.generationConfig as Record<string, unknown>).candidateCount,
+    ).toBeUndefined();
+  });
+
+  it("extracts and logs strictly sanitized upstream status metadata without leaking secrets or prompts", async () => {
+    const fakeApiErr = Object.assign(
+      new Error(
+        JSON.stringify({
+          error: {
+            code: 400,
+            message: "Secret prompt text must never appear in logs",
+            status: "INVALID_ARGUMENT",
+          },
+        }),
+      ),
+      { name: "ApiError", status: 400 },
+    );
+    expect(extractSafeUpstreamErrorInfo(fakeApiErr)).toEqual({
+      errorName: "ApiError",
+      upstreamStatus: 400,
+      upstreamCode: "INVALID_ARGUMENT",
+    });
+
+    const spyConsole = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      const mockFetch: typeof fetch = async () =>
+        new Response(
+          JSON.stringify({
+            error: {
+              code: 400,
+              message: "API key AIzaSySECRETDO_NOT_LOG invalid prompt description",
+              status: "INVALID_ARGUMENT",
+            },
+          }),
+          { status: 400, headers: { "content-type": "application/json" } },
+        );
+
+      const client = createGeminiIntakeClient(TEST_CONFIG, { fetchImpl: mockFetch });
+      await expect(
+        client.extractWorkloadDrafts({ description: "Sensitive user workload prompt" }),
+      ).rejects.toMatchObject({ code: "PROVIDER_ERROR", status: 503 });
+
+      expect(spyConsole).toHaveBeenCalledTimes(1);
+      const loggedText = JSON.stringify(spyConsole.mock.calls[0]);
+      expect(loggedText).toContain("generateContent");
+      expect(loggedText).toContain("INVALID_ARGUMENT");
+      expect(loggedText).toContain("400");
+      expect(loggedText).not.toContain("AIzaSySECRETDO_NOT_LOG");
+      expect(loggedText).not.toContain("Sensitive user workload prompt");
+      expect(loggedText).not.toContain(TEST_CONFIG.apiKey);
+    } finally {
+      spyConsole.mockRestore();
+    }
   });
 
   it("keeps public POST /api/intake safely disabled with HTTP 503", async () => {

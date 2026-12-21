@@ -1,7 +1,11 @@
 import { GoogleGenAI, ThinkingLevel } from "@google/genai";
 import type { IntakeUsageMetadata } from "@/types/intake";
 import { DEFAULT_GEMINI_MODEL, type IntakeConfig } from "./config";
-import { IntakeError, toSafeIntakeError } from "./errors";
+import {
+  extractSafeUpstreamErrorInfo,
+  IntakeError,
+  toSafeIntakeError,
+} from "./errors";
 import {
   buildIntakeSystemInstruction,
   buildIntakeUserPrompt,
@@ -72,6 +76,10 @@ export function normalizeGeminiUsageMetadata(
   };
 }
 
+export interface GeminiIntakeClientOptions {
+  readonly fetchImpl?: typeof fetch;
+}
+
 /**
  * Server-only Google Gemini API client using @google/genai with bounded timeout,
  * zero automatic retries (`retryOptions.attempts = 1`), minimal thinking effort,
@@ -79,6 +87,7 @@ export function normalizeGeminiUsageMetadata(
  */
 export function createGeminiIntakeClient(
   config: IntakeConfig,
+  options: GeminiIntakeClientOptions = {},
 ): IntakeLlmClient {
   if (typeof window !== "undefined") {
     throw new IntakeError(
@@ -91,6 +100,7 @@ export function createGeminiIntakeClient(
   if (config.model !== DEFAULT_GEMINI_MODEL) {
     throw new IntakeError("INVALID_CONFIG", "Unsupported intake model.", 503);
   }
+  const fetchFn = options.fetchImpl ?? fetch;
   const ai = new GoogleGenAI({
     apiKey: config.apiKey,
     httpOptions: {
@@ -98,10 +108,14 @@ export function createGeminiIntakeClient(
       retryOptions: {
         attempts: 1,
       },
+      ...(options.fetchImpl ? { fetch: options.fetchImpl } : {}),
     },
   });
 
-  const systemInstruction = { parts: [{ text: buildIntakeSystemInstruction() }] };
+  const systemInstruction = {
+    role: "user",
+    parts: [{ text: buildIntakeSystemInstruction() }],
+  };
   const contents = (description: string) => [
     { role: "user", parts: [{ text: buildIntakeUserPrompt(description) }] },
   ];
@@ -109,7 +123,6 @@ export function createGeminiIntakeClient(
     responseMimeType: "application/json",
     responseJsonSchema: buildGeminiIntakeJsonSchema(),
     maxOutputTokens: config.maxOutputTokens,
-    candidateCount: 1,
     thinkingConfig: {
       thinkingLevel: ThinkingLevel.MINIMAL,
       includeThoughts: false,
@@ -122,7 +135,7 @@ export function createGeminiIntakeClient(
         // The REST API accepts the full generation request including responseJsonSchema.
         const model = `models/${config.model}`;
         const timeout = AbortSignal.timeout(config.timeoutMs);
-        const response = await fetch(
+        const response = await fetchFn(
           `https://generativelanguage.googleapis.com/v1beta/${model}:countTokens`,
           {
             method: "POST",
@@ -136,7 +149,20 @@ export function createGeminiIntakeClient(
             }),
           },
         );
-        if (!response.ok) throw new Error("Token count failed");
+        if (!response.ok) {
+          const errText = await response.text().catch(() => "");
+          console.error("[TokenWise AI]", {
+            stage: "countTokens",
+            model: config.model,
+            ...extractSafeUpstreamErrorInfo(
+              Object.assign(new Error(errText), {
+                name: "HttpError",
+                status: response.status,
+              }),
+            ),
+          });
+          throw new Error("Token count failed");
+        }
         const { totalTokens } = await response.json();
         if (!Number.isSafeInteger(totalTokens) || totalTokens <= 0) {
           throw new IntakeError("SECURITY_UNAVAILABLE", "Invalid provider count.", 503);
@@ -144,6 +170,11 @@ export function createGeminiIntakeClient(
         return totalTokens;
       } catch (err) {
         if (err instanceof IntakeError) throw err;
+        console.error("[TokenWise AI]", {
+          stage: "countTokens",
+          model: config.model,
+          ...extractSafeUpstreamErrorInfo(err),
+        });
         throw toSafeIntakeError(err);
       }
     },
@@ -187,6 +218,11 @@ export function createGeminiIntakeClient(
 
         return { text, usage };
       } catch (err) {
+        console.error("[TokenWise AI]", {
+          stage: "generateContent",
+          model: config.model,
+          ...extractSafeUpstreamErrorInfo(err),
+        });
         if (timedOut) {
           throw new IntakeError(
             "TIMEOUT",

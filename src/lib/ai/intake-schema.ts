@@ -5,7 +5,9 @@ import {
   MAX_TOKENS_PER_REQUEST,
   MAX_WORKLOAD_NAME_LENGTH,
   MAX_WORKLOADS,
+  QUALITY_REQUIREMENTS,
   QualityRequirementSchema,
+  TASK_TYPES,
   TaskTypeSchema,
 } from "@/lib/validation/workload";
 import { resolveCatalogModel } from "./intake-normalization";
@@ -214,15 +216,79 @@ export const IntakeRequestSchema = z
   .strict();
 
 /**
- * Generates standard JSON Schema for Gemini `responseJsonSchema`.
- * Strips `$schema` metadata header for broad structured-output compatibility.
+ * Generates a flat, constrained-decoding-friendly JSON Schema for Gemini
+ * `responseJsonSchema` (matching the schema shape verified in live smoke tests).
+ *
+ * Avoids `anyOf` nullable unions, large numeric `minimum`/`maximum` bounds, and
+ * `minLength`/`maxLength`/`minItems`/`maxItems` constraints that can trigger
+ * Gemini `400 INVALID_ARGUMENT` ("too many states for serving") during
+ * `generateContent` even when `:countTokens` succeeds. Strict bounds and
+ * provenance rules remain enforced locally by `IntakeExtractionPayloadSchema`.
  */
 export function buildGeminiIntakeJsonSchema(): Record<string, unknown> {
-  const schema = z.toJSONSchema(IntakeExtractionPayloadSchema) as Record<
-    string,
-    unknown
-  >;
-  const cleaned = { ...schema };
-  delete cleaned.$schema;
-  return cleaned;
+  const fieldEnum = [...DRAFT_WORKLOAD_FIELDS];
+
+  return {
+    type: "object",
+    additionalProperties: false,
+    required: ["summary", "workloads", "globalWarnings"],
+    properties: {
+      summary: { type: "string" },
+      globalWarnings: { type: "array", items: { type: "string" } },
+      workloads: {
+        type: "array",
+        items: {
+          type: "object",
+          additionalProperties: false,
+          required: [
+            ...DRAFT_WORKLOAD_FIELDS,
+            "suppliedFields",
+            "inferredFields",
+            "missingFields",
+            "ambiguousFields",
+            "assumptions",
+            "warnings",
+            "unsupportedModelMention",
+          ],
+          properties: {
+            name: { type: ["string", "null"] },
+            providerId: {
+              type: ["string", "null"],
+              enum: [...providerIds, null],
+            },
+            modelId: { type: ["string", "null"] },
+            requestsPerMonth: { type: ["integer", "null"] },
+            avgInputTokens: { type: ["integer", "null"] },
+            avgOutputTokens: { type: ["integer", "null"] },
+            taskType: {
+              type: ["string", "null"],
+              enum: [...TASK_TYPES, null],
+            },
+            qualityRequirement: {
+              type: ["string", "null"],
+              enum: [...QUALITY_REQUIREMENTS, null],
+            },
+            repeatedPrefixPercent: { type: ["number", "null"] },
+            batchEligiblePercent: { type: ["number", "null"] },
+            suppliedFields: {
+              type: "array",
+              items: { type: "string", enum: fieldEnum },
+            },
+            inferredFields: {
+              type: "array",
+              items: { type: "string", enum: fieldEnum },
+            },
+            missingFields: {
+              type: "array",
+              items: { type: "string", enum: fieldEnum },
+            },
+            ambiguousFields: { type: "array", items: { type: "string" } },
+            assumptions: { type: "array", items: { type: "string" } },
+            warnings: { type: "array", items: { type: "string" } },
+            unsupportedModelMention: { type: ["string", "null"] },
+          },
+        },
+      },
+    },
+  };
 }
