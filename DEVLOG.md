@@ -367,3 +367,17 @@ Re-verified all `21` models across all `6` providers against official provider d
   - Ruled out `15_000ms` generation timeout (timeouts return `504 TIMEOUT`, not `503 PROVIDER_ERROR`).
   - Identified `buildGeminiIntakeJsonSchema()` (`z.toJSONSchema()` emitting `11` `anyOf` unions + large `minimum`/`maximum` bounds + `minItems`/`maxItems` + `minLength`/`maxLength`) as the primary `generateContent` schema-complexity mismatch that `:countTokens` does not validate.
   - Replaced `buildGeminiIntakeJsonSchema()` with the flat smoke-test-proven JSON Schema (`type: ["...", "null"]`, zero `anyOf`/range/length bounds) while retaining full post-generation Zod validation, aligned `systemInstruction`/`contents`/`generationConfig` (without `candidateCount: 1`) identically across `:countTokens` and `generateContent`, and added strictly sanitized `{ stage, model, errorName, upstreamStatus, upstreamCode }` server logging (`extractSafeUpstreamErrorInfo`). Production `INTAKE_ENABLED` remains `false`.
+
+### Day 5 — Milestone 8 Closure (`2026-12-21`)
+- Pushed `91de124` to `origin/main` and `origin/preview/gemini-test`; GitHub Actions CI run [`50768071273`](https://github.com/fawaz165/TokenWise-LLM-Cost-Optimizer/actions/runs/50768071273) and both Vercel deployments (`6jAxJjx9QyZSS6rAafuMyApaQSK1`, `5zT2iU2zL7oSA8oA6cYgnzyWBxQ4`) succeeded. Verified Vercel Auth protection (`302`/`401`) on `https://token-wise-llm-cost-opt-git-7db41e-fawazahmed165-4957s-projects.vercel.app` and `503 SERVICE_DISABLED` on Production `https://token-wise-llm-cost-optimizer.vercel.app/api/intake`.
+- **Verified controlled live Preview extraction (`91de124`, Example A):**
+  - `POST /api/intake` returned `HTTP 200` (`3.29s` Vercel execution duration), extracting `1` workload marked `Ready`.
+  - Supabase budget ledger verification: reservation `324,812,800,000` pico-USD settled to `actual_pico_usd = 933,600,000` pico-USD (`$0.0009336` usage-metadata cost estimate — not a reconciled Google Cloud invoice; individual token counts not separately recorded). Combined with the prior pre-fix `retained` attempt (`324,812,800,000` pico-USD), daily `settled_pico_usd` totals `325,746,400,000` pico-USD (`$0.3257464`), outstanding reservation is `0`, and `halted = false`.
+  - Draft transfer into `/calculator` and deterministic calculation succeeded without a second AI call: monthly cost `$2,200` → `$1,402.50`, estimated savings `$797.50` (`36.3%`), with charts and recommendations rendered cleanly.
+- Production `INTAKE_ENABLED` remains `false` (`503 SERVICE_DISABLED`).
+- **Prepared Milestone 9 Final QA Checklist:**
+  1. Fix duplicate rounded chart-axis tick labels in `SavingsCharts.tsx`.
+  2. Optimize mobile Lighthouse Performance (`>= 85` target across `/` and `/calculator`, preserving `100` A11y / Best Practices / SEO; Day 2 baseline `83`/`84`).
+  3. Verify deployed Production desktop & mobile E2E (`/`, `/calculator`, `/r/[slug]`, dynamic OG image, `0 px` overflow, `0` console/hydration errors).
+  4. Resolve temporary `preview/gemini-test` branch cleanup and confirm Production `INTAKE_ENABLED` posture.
+  5. Complete 14-document traceability audit, record confirmed Day 4–5 working hours in `BUILD_LOG.md`, and run final CI (`lint`, `typecheck`, `test`, `build`, `npm audit`, `git diff --check`).

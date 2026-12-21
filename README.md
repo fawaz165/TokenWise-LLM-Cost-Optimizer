@@ -29,7 +29,7 @@
   - Accessible `Manual entry` / `Describe with AI` tab switcher preserving existing workloads and results across switches.
   - Features a `4,000`-character textarea with live counter, privacy notice, three synthetic illustrative examples (populating text only, never auto-submitting), request cancellation, stale-response protection, and graceful manual fallback.
   - Includes editable draft review (`ExtractedWorkloadReview`) displaying `Supplied`, `Inferred`, `Missing`, `Needs confirmation`, and `Unsupported model` states with icons + text, conversion assumptions, `convertDraftToWorkload` validation, and explicit **Add extracted workloads** / **Replace existing workloads** / **Cancel** choices enforcing the `10`-workload cap.
-  - **Current limitation:** Live `POST /api/intake` remains intentionally disabled by default (`INTAKE_ENABLED=false`, returning `HTTP 503 SERVICE_DISABLED`) even though Milestone 4 Supabase PostgreSQL security controls (`11/11` real PostgreSQL checks passed) and `3` capped live Gemini `3.5-flash-lite` smoke tests (`$0.003783` total actual cost) passed on `2026-12-20`. Enabling public traffic should wait until a native Google Cloud Gemini API spend cap is configured. Manual entry works completely offline without credentials.
+  - **Current limitation (Production security posture):** Live `POST /api/intake` stays intentionally disabled on public Production (`INTAKE_ENABLED=false`, returning `HTTP 503 SERVICE_DISABLED`) even though Milestone 4 Supabase PostgreSQL security controls (`11/11` real PostgreSQL checks passed), Milestone 5 smoke tests (`$0.003783` total actual estimate across `3` calls), and Milestone 8 protected Vercel Preview live Example A extraction (`2026-12-21`, commit `91de124`, `HTTP 200`, `3.29s`, settled `actual_pico_usd = 933,600,000` / `$0.0009336` usage-based estimate) succeeded. Enabling public Production traffic requires an explicit native Google Cloud Gemini API spend cap configuration. Manual entry works completely offline without credentials.
 - **Savings Visualizations & Meterline CTA (Day 4 Milestone 6):**
   - Responsive Recharts bar charts (`SavingsCharts.tsx`, `src/lib/engine/chart-data.ts`) compare current vs. optimized monthly spend per workload and display reconciled incremental strategy savings directly from the deterministic optimization engine.
   - Dark-slate Meterline conversion card (`MeterlineCtaCard.tsx`) with Zod-validated lead capture (`POST /api/leads`), bounded body streaming (`8 KiB`), persistent per-IP rate limiting (`5 req / 60s`), and fail-closed `503` handling. Requires applying `supabase/migrations/20261220000001_leads.sql` before live lead storage is active.
@@ -111,12 +111,15 @@ See [ARCHITECTURE.md](file:///d:/TokenWise-LLM%20Cost%20Optimizer/ARCHITECTURE.m
 
 ---
 
-## Current Limitations (Day 2 Milestone 4 Scope)
+## Current Status & Known Limitations (Milestone 8 Complete — Pre-Milestone 9 QA)
 
-- **No natural-language AI intake yet:** Free-text workload parsing via LLM belongs to **Day 3**.
-- **No database, Recharts visualizations, email reports, or shareable URLs yet:** Supabase persistence, Recharts charts, Resend emails, dynamic OG images, and production rate limiting belong to **Days 4–5**.
-- **Browser-local drafts only:** Workloads live solely in the user's browser `localStorage`.
-- **Local Mobile Lighthouse Baseline (`2026-12-19`, headless Chrome against local `next start`):** `/` scored `83` Performance, `100` Accessibility, `100` Best Practices, `100` SEO (`FCP 0.9 s`, `LCP 2.7 s`, `TBT 530 ms`, `CLS 0`); `/calculator` scored `84` Performance, `100` Accessibility, `100` Best Practices, `100` SEO (`FCP 0.8 s`, `LCP 2.5 s`, `TBT 520 ms`, `CLS 0.019`). *(Pre-fix `/` run scored `79` Performance / `910 ms` TBT; Day 5 deployed Vercel mobile audit will target `>= 85` Performance.)*
+- **Public Production deployment:** Live at `https://token-wise-llm-cost-optimizer.vercel.app` with calculator, Recharts savings charts, rate-limited lead capture (`POST /api/leads`), server-computed saved reports (`POST /api/reports`), `/r/[slug]` sharing, dynamic `ImageResponse` OG cards, and Resend email delivery (`onboarding@resend.dev` sandbox restricted to the registered Resend owner email without a custom domain).
+- **Protected AI Preview verified, Production AI disabled:** Example A succeeded end-to-end on the Vercel Auth-protected `preview/gemini-test` deployment (`91de124`), including calculator transfer (`$2,200` → `$1,402.50`, `36.3%` savings) without extra AI calls; public Production `POST /api/intake` remains `503 SERVICE_DISABLED`.
+- **Browser-local drafts:** Unsaved calculator drafts persist solely in browser `localStorage` (`tokenwise.workloads.v1`); saving a public snapshot explicitly uses `POST /api/reports`.
+- **Pending Milestone 9 Final QA items:**
+  - Fix duplicate rounded chart-axis tick labels in `SavingsCharts.tsx`.
+  - Mobile Lighthouse Performance `>= 85` optimization pass (Day 2 local `next start` baseline: `/` `83` Performance, `/calculator` `84` Performance, `100` Accessibility / Best Practices / SEO).
+  - Final 14-doc traceability audit, confirmed Days 4–5 working hours in `BUILD_LOG.md`, and temporary `preview/gemini-test` branch cleanup decision.
 
 ---
 
@@ -146,6 +149,6 @@ See [ARCHITECTURE.md](file:///d:/TokenWise-LLM%20Cost%20Optimizer/ARCHITECTURE.m
 
 ## Pending Sections (Later Days)
 
-- **Demo Video:** *[Pending Day 6 final recording]*
-- **Deployed Production URL (Vercel):** *[Pending Day 5–6 deployment]*
+- **Demo Video:** *[Pending final recording]*
+- **Deployed Production URL (Vercel):** `https://token-wise-llm-cost-optimizer.vercel.app` (verified live `2026-12-20`–`2026-12-21`; Milestone 9 final QA pending)
 - **Customer Discovery Findings:** *[Pending 3 real interviews — template prepared in [CUSTOMER_CONVERSATIONS.md](file:///d:/TokenWise-LLM%20Cost%20Optimizer/CUSTOMER_CONVERSATIONS.md)]*
