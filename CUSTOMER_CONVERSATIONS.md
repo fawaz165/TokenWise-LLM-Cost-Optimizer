@@ -12,7 +12,7 @@
 - **Key follow-up probes during the call:**
   - *Trust test:* Show a recommendation downgrade alongside `Verified` vs `Provisional` badges and ask what eval proof they would need before switching `10%` of traffic.
   - *Hidden traps:* Ask whether they were aware of whole-request context cliffs (`272K` / `100K`), cache write TTL multipliers, or batch-versus-cache non-stacking rules.
-  - *Sharing workflow:* Ask whether a PII-free `/r/[slug]` link fits how they justify model changes in Slack, RFCs, or CTO reviews.
+  - *Sharing workflow:* Ask whether an unlisted (`noindex`) `/r/[slug]` link fits how they justify model changes in Slack, RFCs, or CTO reviews.
 - **Honesty rule:** Record only actual conversations, genuine verbatim quotes, and real product changes triggered by them. Never backfill or invent participants.
 
 ---

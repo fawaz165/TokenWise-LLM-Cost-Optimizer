@@ -19,10 +19,10 @@ npm run test:watch
 
 ## Existing Tests (Implemented — Day 1)
 
-### 1. [tests/smoke.test.ts](file:///d:/TokenWise-LLM%20Cost%20Optimizer/tests/smoke.test.ts) — `2` tests
+### 1. [tests/smoke.test.ts](tests/smoke.test.ts) — `2` tests
 - **Purpose:** Verifies Vitest executes TypeScript test files with `@/*` path alias resolution and validates `/robots.txt` policies (`src/app/robots.ts` allows `/` and `/calculator`, disallows `/api/` and `/r/`).
 
-### 2. [tests/pricing-catalog.test.ts](file:///d:/TokenWise-LLM%20Cost%20Optimizer/tests/pricing-catalog.test.ts) — `6` tests
+### 2. [tests/pricing-catalog.test.ts](tests/pricing-catalog.test.ts) — `6` tests
 - **Purpose:** Validates structural integrity and audit rules for the 21-model verified pricing catalog:
   1. All `6` required providers (`openai`, `anthropic`, `google`, `mistral`, `deepseek`, `groq`) exist with unique IDs, `https://` official URLs, and `YYYY-MM-DD` dates.
   2. At least `18` calculation-ready models exist with unique `(providerId, modelId)` composite keys.
@@ -31,7 +31,7 @@ npm run test:watch
   5. Lookup helpers (`isValidProviderId`, `getProviderById`, `getModelsByProvider`, `isValidProviderModelPair`, `getModelById`) behave consistently.
   6. Regression audit: confirms future-dated Gemini 4 cache-write charges (`2027-01-12`) are `null` as of `2026-12-17` and Groq GPT-OSS rates match `groq.com/pricing` (`$0.33/$0.71` and `$0.17/$0.36`, non-stacking).
 
-### 3. [tests/workload-validation.test.ts](file:///d:/TokenWise-LLM%20Cost%20Optimizer/tests/workload-validation.test.ts) — `8` tests
+### 3. [tests/workload-validation.test.ts](tests/workload-validation.test.ts) — `8` tests
 - **Purpose:** Validates `WorkloadSchema`, `WorkloadListSchema`, and `CalculatorFormSchema` invariants:
   1. Accepts valid single and multi-workload payloads.
   2. Rejects `0`, negative, decimal, `NaN`, `Infinity`, and oversized (`> 1,000,000,000`) monthly request counts.
@@ -42,7 +42,7 @@ npm run test:watch
   7. Accepts all `6` task types, all `3` quality requirements, and documented upper boundaries (`MAX_WORKLOADS = 10`, `MAX_WORKLOAD_NAME_LENGTH = 80`) while rejecting `81`-character names.
   8. Rejects duplicate workload IDs (including whitespace-trimmed duplicates) and lists exceeding `MAX_WORKLOADS`.
 
-### 4. [tests/workload-storage.test.ts](file:///d:/TokenWise-LLM%20Cost%20Optimizer/tests/workload-storage.test.ts) — `6` tests
+### 4. [tests/workload-storage.test.ts](tests/workload-storage.test.ts) — `6` tests
 - **Purpose:** Tests versioned browser `localStorage` persistence using an isolated in-memory `StorageLike` test double:
   1. Saves and reloads valid workload envelopes (`version: 1`) cleanly.
   2. Preserves the last valid saved draft when an invalid edit is passed to `savePersistedWorkloads`.
@@ -51,7 +51,7 @@ npm run test:watch
   5. Detects version mismatches (`version: 99`) without erasing data before explicit `clearPersistedWorkloads`.
   6. Handles `SecurityError`/`QuotaExceededError` exceptions gracefully and strips unexpected non-schema keys (`userEmail`, `rawPrompt`) before serialization.
 
-### 5. [tests/baseline-cost-engine.test.ts](file:///d:/TokenWise-LLM%20Cost%20Optimizer/tests/baseline-cost-engine.test.ts) — `11` tests (Day 2 Milestone 1)
+### 5. [tests/baseline-cost-engine.test.ts](tests/baseline-cost-engine.test.ts) — `11` tests (Day 2 Milestone 1)
 - **Purpose:** Independently hand-calculated verification of the deterministic baseline cost engine (`src/lib/engine/`):
   1. Single-workload monthly & annual cost calculation (`gpt-6.3-astra`).
   2. Multi-workload aggregation without premature intermediate rounding.
@@ -65,7 +65,7 @@ npm run test:watch
   10. Rejection of `NaN`, `Infinity`, negative counts, zero total tokens, provider/model mismatches, and duplicate IDs.
   11. JSON-safe serialization (`serializePortfolioBaseline`) confirming `BigInt` fields convert to exact decimal strings without throwing in `JSON.stringify`.
 
-### 6. [tests/model-recommendations.test.ts](file:///d:/TokenWise-LLM%20Cost%20Optimizer/tests/model-recommendations.test.ts) — `13` tests (Day 2 Milestone 2 + Safeguard Fix)
+### 6. [tests/model-recommendations.test.ts](tests/model-recommendations.test.ts) — `13` tests (Day 2 Milestone 2 + Safeguard Fix)
 - **Purpose:** Independently verified tests for the deterministic task-aware recommendation engine (`src/lib/engine/recommendations.ts` and `src/data/model-tiers.ts`):
   1. Evaluates all `6` task types (`chat`, `classification_extraction`, `summarisation`, `code_generation`, `rag_qa`, `agentic_multi_step`).
   2. Enforces all `3` quality requirements (`must_stay_frontier`, `good_enough`, `cheapest_that_works`), preserves Frontier tier when requested, and keeps provisional models (`mistral-large-latest`) out of `recommendedModel` while reporting separate provisional savings (`provisionalAdditionalMonthlySavingsPicoUsd`).
@@ -81,7 +81,7 @@ npm run test:watch
   12. Verifies safeguard retaining the current model when only provisional alternatives are cheaper (`gemini-4-hydrogen` on `chat` `good_enough`), exposing `$480/mo` separate provisional savings and zero primary savings.
   13. Parses `MODEL_TIERS.md` markdown tables programmatically to enforce `100%` parity with `MODEL_TASK_PLACEMENTS` in `src/data/model-tiers.ts`.
 
-### 7. [tests/optimization-engine.test.ts](file:///d:/TokenWise-LLM%20Cost%20Optimizer/tests/optimization-engine.test.ts) — `12` tests (Day 2 Milestone 3 + Audit Fix)
+### 7. [tests/optimization-engine.test.ts](tests/optimization-engine.test.ts) — `12` tests (Day 2 Milestone 3 + Audit Fix)
 - **Purpose:** Hand-calculated and invariant verification for all five optimization strategies and the non-double-counting pipeline (`src/lib/engine/optimization.ts` and `src/lib/engine/strategies/*`):
   1. Verified model downgrade calculations respecting task quality tiers.
   2. Non-greedy plan selection proving `retain_current` + prompt caching (`$244.40/mo` on `claude-sonnet-5-5`) beats uncached downgrade (`$375/mo` on `gemini-4-hydrogen` where `1,800 < 4,096` prefix floor).
@@ -96,7 +96,7 @@ npm run test:watch
   11. Verifies equal- or higher-list-price verified candidates (`claude-haiku-5-5` vs `gpt-6-luna` on `800`-token prefix; `gemini-4-hydrogen` Batch vs `deepseek-v4-pro`) are included in post-discount optimization search with non-negative telescoping attribution.
   12. Validates `OptimizationOptions` bounds (`cacheHitRatePercent`, `deepseekOffPeakSharePercent`, `cacheStorageHoursPerMonth`), explicit unverified cache-floor assumption disclosures, and recursive zero-`BigInt` JSON safety across serialized portfolio DTOs.
 
-### 8. [tests/calculator-integration.test.tsx](file:///d:/TokenWise-LLM%20Cost%20Optimizer/tests/calculator-integration.test.tsx) — `7` tests (Day 2 Milestones 4–5)
+### 8. [tests/calculator-integration.test.tsx](tests/calculator-integration.test.tsx) — `7` tests (Day 2 Milestones 4–5)
 - **Purpose:** Integration and SSR markup checks bridging the `/calculator` UI and `/` landing preview to the deterministic engine:
   1. Multi-workload `runCalculatorAnalysis` execution across `EXAMPLE_WORKLOADS` (`2` workloads) with strategy breakdown reconciliation.
   2. `formatPicoUsdForDisplay` currency checks across `$0.00`, sub-micro-dollar (`< $0.000001`), sub-cent decimals, `$3.50`, and `$28,800.00`.
@@ -112,7 +112,7 @@ npm run test:watch
 
 - **Isolated Headless Chrome (`playwright-core` against local `next start`):** Verified `/` and `/calculator` across desktop (`1280x800`) and mobile (`375x812`) with `0` console errors, `0` React hydration warnings, `0` page errors, `0 px` horizontal overflow, `-17 px` KPI card right-edge clearance (zero card overflow), working Hero CTA navigation, demo load -> review -> calculate -> `80%` to `95%` cache-hit recalculation (`$31,140.30` -> `$31,806.98`), `150%` invalid-assumption pause + reset, `localStorage` reload persistence (`2` workloads), and immediate stale-result clearing + warning notice after editing `requestsPerMonth`.
 
-### 9. [tests/intake-gemini.test.ts](file:///d:/TokenWise-LLM%20Cost%20Optimizer/tests/intake-gemini.test.ts) — `11` tests (Day 3 Milestone 1 + Day 5 Preview Fixes — Mocked)
+### 9. [tests/intake-gemini.test.ts](tests/intake-gemini.test.ts) — `11` tests (Day 3 Milestone 1 + Day 5 Preview Fixes — Mocked)
 - **Purpose:** Verifies server-only Gemini integration boundaries, strict draft validation, safe error mapping, usage metadata accounting, and disabled public endpoint safety without live API calls:
   1. Server env configuration validation, defaults, missing key (`MISSING_CONFIG`), and invalid bounds without leaking secrets.
   2. Valid single-workload structured extraction and normalized `usageMetadata`.
@@ -126,7 +126,7 @@ npm run test:watch
   10. Verifies `extractSafeUpstreamErrorInfo` and sanitized `console.error` diagnostics log `{ stage, model, errorName, upstreamStatus, upstreamCode }` while redacting API keys and user prompts.
   11. Confirms `POST /api/intake` returns HTTP `503` `SERVICE_DISABLED` without invoking Gemini.
 
-### 10. [tests/intake-validation.test.ts](file:///d:/TokenWise-LLM%20Cost%20Optimizer/tests/intake-validation.test.ts) — `8` test groups (`24+` assertions, Day 3 Milestone 2 — Mocked)
+### 10. [tests/intake-validation.test.ts](tests/intake-validation.test.ts) — `8` test groups (`24+` assertions, Day 3 Milestone 2 — Mocked)
 - **Purpose:** Comprehensive regression suite covering deterministic normalization, catalog resolution, provenance consistency, prompt-injection containment, and draft-to-canonical conversion without live Gemini credentials:
   1. Unambiguous quantity shorthand parsing (`500k`, `2 million`, `1.5 million`, `60 percent`, `30%`, `1,200`) and rejection of negatives, `>100%`, ranges, approximations, and unsafe integers.
   2. Daily (`30-day month`) and weekly (`52/12 weeks`) monthly conversions with disclosed assumptions and range limits.
@@ -137,7 +137,7 @@ npm run test:watch
   7. Mocked prompt-injection containment verifying system/user separation, rejection of injected extra fields (`apiKey`, `savingsPercent`), and rejection of markdown-wrapped JSON.
   8. Complete draft conversion to canonical `WorkloadSchema` and strict rejection of incomplete drafts at the calculation boundary.
 
-### 11. [tests/intake-ui.test.tsx](file:///d:/TokenWise-LLM%20Cost%20Optimizer/tests/intake-ui.test.tsx) — `10` tests (Day 3 Milestone 3 + Day 5 UI Regression — Mocked)
+### 11. [tests/intake-ui.test.tsx](tests/intake-ui.test.tsx) — `10` tests (Day 3 Milestone 3 + Day 5 UI Regression — Mocked)
 - **Purpose:** Verifies client-side intake isolation, error mapping, illustrative examples, accessible input modes, editable draft review rendering, and max-10 enforcement without paid Gemini calls:
   1. Confirms `src/lib/ai/intake-client.ts` import lines never reference `@google/genai`, `gemini-client`, `intake-service`, `./config`, or `GEMINI_API_KEY`.
   2. Confirms `3` illustrative examples reference valid catalog models (`claude-sonnet-5-5`, `gpt-6.3-astra`, `gemini-4-carbon`) plus incomplete Example C.
@@ -153,7 +153,7 @@ npm run test:watch
 
 ---
 
-### 12. [tests/intake-security.test.ts](file:///d:/TokenWise-LLM%20Cost%20Optimizer/tests/intake-security.test.ts) — `22` tests (Day 3 Milestone 4 — Unit Tests w/ Test Double)
+### 12. [tests/intake-security.test.ts](tests/intake-security.test.ts) — `22` tests (Day 3 Milestone 4 — Unit Tests w/ Test Double)
 - **Purpose:** Tests server-only security configuration, bounded body streaming, trusted IP HMAC hashing, exact `BigInt` pico-USD billing bounds, feature gate (`INTAKE_ENABLED`), per-IP rate limiting (`5 req / 60s`, `Retry-After`, independent IPs, window expiry), atomic budget reservation/settlement/duplicate/overrun/rollover semantics, and fail-closed `503` behavior.
 
 ### 13. Real PostgreSQL 16 Integration & Concurrency Verification (`scripts/verify-postgres-security.mjs` — `2026-12-20`)
@@ -172,11 +172,11 @@ npm run test:watch
   11. Pre-midnight UTC rollover settlement, persistent global overrun halt across UTC dates (`budget_halted`), and fail-closed RPC validation (`cap > $5`, invalid model, non-UTC date).
 - **Remaining limitation:** Three capped live Gemini `3.5-flash-lite` smoke tests passed on `2026-12-20` (`$0.003783` total actual cost, `thoughtsTokenCount: 0`, `promptTokenCount = countTokens + 1`), and `d3-ai-review-live-replay.png` captured Scenario 3 rendered cleanly in `/calculator` (`0` console/hydration/page errors, `0 px` overflow, `leaksRawPrompt: false`). `INTAKE_ENABLED` remains `false` by default; `3` smoke tests do not guarantee universal future billing behavior.
 
-### 14. [tests/milestone6-charts-leads.test.tsx](file:///d:/TokenWise-LLM%20Cost%20Optimizer/tests/milestone6-charts-leads.test.tsx) — `5` tests (Day 4 Milestone 6 + Day 5 Milestone 9)
+### 14. [tests/milestone6-charts-leads.test.tsx](tests/milestone6-charts-leads.test.tsx) — `5` tests (Day 4 Milestone 6 + Day 5 Milestone 9)
 - **Purpose:** Tests pure chart data transformation directly from `PortfolioOptimizationResult`, `computeUsdAxisTicks` / `formatUsdAxisTick` duplicate-label prevention (`$2k`, `$2M`, sub-dollar ranges), accessible SSR rendering of `SavingsCharts` (including zero-savings fallback) and `MeterlineCtaCard`, strict `LeadCaptureSchema` bounds, and `POST /api/leads` (`413` oversized body, `400` invalid email, `429` rate limit with `Retry-After`, `201` mocked persistence, and fail-closed `503`).
 - **Browser verification (`verify-m6.mjs`, `verify-m9.mjs`):** Verified `/calculator` desktop (`1280x800`) and mobile (`375x812`) with `0 px` horizontal overflow, `0` console/page/hydration errors, clean Y-axis ticks on Example A (`$0`, `$600`, `$1.2k`, `$1.8k`, `$2.4k` and `$0`, `$150`, `$300`, `$450`, `$600`), and updated chart verification screenshot `docs/screenshots/m9-charts-fixed.png`.
 
-### 15. [tests/milestone7-reports-email.test.tsx](file:///d:/TokenWise-LLM%20Cost%20Optimizer/tests/milestone7-reports-email.test.tsx) — `4` tests (Day 4 Milestone 7)
+### 15. [tests/milestone7-reports-email.test.tsx](tests/milestone7-reports-email.test.tsx) — `4` tests (Day 4 Milestone 7)
 - **Purpose:** Tests `144`-bit slug uniqueness/regex, strict `PublicReportSnapshotSchema` PII rejection (`userEmail`, `rawPrompt`), `POST /api/reports` (`413`, `201`), `GET /api/reports/[slug]` (`200` public, `404` private/missing, `400` invalid slug), Resend email delivery (`503` unconfigured, `502` missing message ID, `200` confirmed provider ID), and `SaveAndSharePanel` SSR rendering.
 - **Browser & endpoint check (`verify-m7.mjs` & Milestone 9 live Production checks):** Confirmed `/api/reports/bad` → `400`, `/r/.../opengraph-image` → `200` (`image/png`, `32,908` bytes on Production), `0 px` desktop overflow, `0` page/hydration errors, and `POST /api/intake` `503 SERVICE_DISABLED` on Production.
 

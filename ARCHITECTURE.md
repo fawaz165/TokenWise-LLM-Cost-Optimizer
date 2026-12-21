@@ -35,7 +35,7 @@ Day 1 establishes a cleanly layered Next.js App Router application with zero ext
   - UI components (`WorkloadInputMode.tsx`, `NaturalLanguageIntake.tsx`, `ExtractedWorkloadReview.tsx`, `IntakeErrorNotice.tsx`) integrated into `WorkloadCalculator.tsx` without replacing manual entry or `localStorage` persistence. Raw natural-language descriptions stay in React session state only and are never persisted to `localStorage`.
   - Confirmation flow: Natural-language description → `POST /api/intake` → editable draft review (`Supplied`/`Inferred`/`Missing`/`Needs confirmation`/`Unsupported model` claims) → strict `convertDraftToWorkload` boundary → explicit **Add** / **Replace** / **Cancel** → existing **Validated workloads → Calculate savings** workflow (never auto-calculates).
 - **Day 3 Milestone 4 — Durable Rate Limiting & Atomic Daily Budget (Implemented, Gated Off by Default):**
-  - Version-controlled SQL migration: [`supabase/migrations/20261219000001_intake_security.sql`](file:///d:/TokenWise-LLM%20Cost%20Optimizer/supabase/migrations/20261219000001_intake_security.sql) creates `intake_rate_limits`, `llm_daily_budget`, and `llm_usage_events` with RLS enabled (default deny-all for `anon`/`authenticated`), exact `BIGINT` `pico_usd` monetary columns (`$5.00 = 5,000,000,000,000`), and three `SECURITY DEFINER` RPCs (`consume_intake_rate_limit`, `reserve_llm_daily_budget`, `settle_llm_daily_budget`) with `SET search_path = public, pg_temp` granted strictly to `service_role`.
+  - Version-controlled SQL migration: [`supabase/migrations/20261219000001_intake_security.sql`](supabase/migrations/20261219000001_intake_security.sql) creates `intake_rate_limits`, `llm_daily_budget`, and `llm_usage_events` with RLS enabled (default deny-all for `anon`/`authenticated`), exact `BIGINT` `pico_usd` monetary columns (`$5.00 = 5,000,000,000,000`), and three `SECURITY DEFINER` RPCs (`consume_intake_rate_limit`, `reserve_llm_daily_budget`, `settle_llm_daily_budget`) with `SET search_path = public, pg_temp` granted strictly to `service_role`.
   - Server-only security modules under `src/lib/security/`:
     - `config.ts`: Validates server env vars, rejects `INTAKE_DAILY_BUDGET_USD > 5`, defaults `INTAKE_ENABLED=false`.
     - `client-ip.ts`: Reads trusted platform headers (`x-vercel-forwarded-for`, `cf-connecting-ip`) or conservative shared fallback bucket (ignores spoofed `x-forwarded-for`), then HMAC-SHA256 hashes client identifiers so raw IPs are never stored.
@@ -152,19 +152,21 @@ flowchart TB
 
 ---
 
-## 7. Security Considerations (Current & Planned)
+## 7. Security Considerations & Known Boundaries
 
-- **Day 1 (`localStorage` hygiene):** Only structured workload metrics (`id`, optional short `name`, provider/model IDs, counts, percentages, enums) pass `WorkloadListSchema` before saving—emails, credentials, and raw prompts are never persisted locally.
-- **Input hardening:** Safe integer bounds (`<= 1B` requests/mo, `<= 2M` tokens/request), `Number.isFinite` checks, and `BigInt` aggregation prevent `NaN`/`Infinity`/overflow bugs.
-- **Day 3+ LLM & API security:** Prompt-injection isolation (LLM output treated strictly as untrusted JSON validated by Zod), server-side rate limiting, daily token/USD spend circuit breaker, and strict RLS/UUID or signed slugs on Supabase public reports.
+- **`localStorage` hygiene:** Only structured workload metrics (`id`, optional short `name`, provider/model IDs, counts, percentages, enums) pass `WorkloadListSchema` before saving—emails, credentials, and raw prompts are never persisted locally.
+- **Input hardening:** Safe integer bounds (`<= 1B` requests/mo, `<= 2M` tokens/request), `Number.isFinite` checks, bounded request body readers (`4 KiB`–`64 KiB`), and `BigInt` aggregation prevent `NaN`/`Infinity`/overflow and memory-exhaustion bugs.
+- **LLM & API security:** Prompt-injection containment (untrusted text isolated from `systemInstruction`, validated strictly by Zod), trusted-platform HMAC IP rate limiting (`5 req / 60s`), `countTokens` preflight checks, and an atomic `$5/day` UTC budget circuit breaker (`llm_budget_guard`), with Production `INTAKE_ENABLED=false` until a native Google Cloud spend cap is configured.
+- **Public report sharing & PII limitation (`/r/[slug]`):** `POST /api/reports` recomputes snapshots deterministically on the server from canonical workloads, marks `/r/[slug]` metadata `noindex, nofollow` (paired with `/robots.txt` `Disallow: /r/`), excludes raw prompts/IPs, and blocks/replaces email-address patterns. However, regex checks **cannot guarantee full PII removal** from user-entered report titles or workload labels; `SaveAndSharePanel` displays an explicit privacy notice before saving.
+- **Email relay / abuse limitation (`POST /api/reports/email`):** Resend's sandbox (`onboarding@resend.dev`) permits delivery only to the account owner's email. With a verified custom sending domain (`EMAIL_FROM`), callers holding a valid `shareSlug` can trigger emails to user-supplied `toEmail` addresses bounded by per-IP rate limiting (`5 req / 60s`) and `ShareSlugSchema`—no CAPTCHA or per-recipient throttle exists yet.
+- **Client-supplied lead estimates (`POST /api/leads`):** Validates input shapes and bounds (`workloadCount: 1..10`, `estimatedMonthlySavingsUsd >= 0`) via `LeadCaptureSchema`, but persists self-reported estimates from `MeterlineCtaCard` without re-running the cost engine on the server (unlike `POST /api/reports`).
 
 ---
 
-## 8. Planned LLM Cost & Latency Controls (Day 3+)
+## 8. Implemented LLM Cost & Latency Controls (`gemini-3.5-flash-lite`)
 
-- Use a low-cost, low-latency model (e.g., `gemini-3.5-flash-lite` or `gemini-4-hydrogen`) strictly for single-shot structured JSON extraction with `maxOutputTokens` capped.
-- Enforce server-side input character limits, per-IP/session hourly rate limits (`RATE_LIMIT_MAX_REQUESTS_PER_HOUR`), and a global daily spend ceiling (`DAILY_LLM_BUDGET_USD`).
-- Graceful degradation: if the LLM endpoint hits rate limits or budget caps, fall back seamlessly to the Day 1 manual calculator.
+- Uses `gemini-3.5-flash-lite` (`ThinkingLevel.MINIMAL`, `includeThoughts: false`, `maxOutputTokens: 4096` combined cap, `retryOptions.attempts = 1`, `15s` bounded timeout) strictly for single-shot structured JSON extraction—never cost math.
+- Enforces `4,000`-char input limit, per-IP rate limits (`5 req / 60s`), `:countTokens` preflight verification, and atomic `$5/day` UTC spend circuit breaking with graceful fallback to manual entry on `503`/`429`.
 
 ---
 

@@ -21,7 +21,7 @@
 ---
 
 ## Scene 3 — Natural-Language Intake & Hardened Security (`1:30 – 2:10`)
-**Screen:** Switch tab to **Describe with AI** → show neutral availability notice, `4,000`-char limit, and illustrative examples (show `503` manual fallback on public Production or show [d3-ai-review-live-replay.png](file:///d:/TokenWise-LLM%20Cost%20Optimizer/docs/screenshots/d3-ai-review-live-replay.png) / Preview test screenshot).  
+**Screen:** Switch tab to **Describe with AI** → show neutral availability notice, `4,000`-char limit, and illustrative examples (show `503` manual fallback on public Production or show [d3-ai-review-live-replay.png](docs/screenshots/d3-ai-review-live-replay.png) / Preview test screenshot).
 **Narration:**
 > "For faster onboarding, **Describe with AI** uses Gemini solely to extract structured draft fields—never to compute costs—followed by mandatory human review of `Supplied`, `Inferred`, and `Missing` badges. Every request is guarded by HMAC-hashed IP rate limiting, `:countTokens` preflight checks, and an atomic \$5/day PostgreSQL budget ledger verified across 11 real PostgreSQL concurrency tests. Public Production keeps live AI gated off at `503` until a Google Cloud spend cap is configured, while manual entry works offline."
 
@@ -30,4 +30,4 @@
 ## Scene 4 — Opt-In Sharing, Dynamic OG Cards & Closing (`2:10 – 2:45`)
 **Screen:** Scroll to `SaveAndSharePanel` → save a report → open `/r/[slug]` and `/r/[slug]/opengraph-image` → briefly show `MeterlineCtaCard`.  
 **Narration:**
-> "When teams want to share an audit, `POST /api/reports` recomputes the entire snapshot deterministically on the server, scrubs email PII, generates a 144-bit public `/r/[slug]` link with a dynamic Open Graph preview, and supports Resend email delivery. Under the hood: Next.js App Router, TypeScript strict mode, Zod, Vitest with 125 passing tests, and 0 `npm audit` vulnerabilities."
+> "When teams want to share an audit, `POST /api/reports` recomputes the entire snapshot deterministically on the server, blocks/replaces email-address patterns, marks `/r/[slug]` `noindex` with an explicit privacy warning, generates a 144-bit share link with a dynamic Open Graph preview, and supports Resend email delivery. Under the hood: Next.js App Router, TypeScript strict mode, Zod, Vitest with 126 passing tests, and 0 `npm audit` vulnerabilities."

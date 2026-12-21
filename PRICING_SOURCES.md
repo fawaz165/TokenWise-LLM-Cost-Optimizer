@@ -2,7 +2,7 @@
 
 **Verification Date:** `2026-12-18` (Re-verified across all 21 models on Day 2)
 **Currency Normalization:** All token prices are normalized to **USD per 1,000,000 tokens (1M)**.
-**Catalog Implementation:** [src/data/pricing-catalog.ts](file:///d:/TokenWise-LLM%20Cost%20Optimizer/src/data/pricing-catalog.ts) (`21` calculation-ready models across `6` providers).
+**Catalog Implementation:** [src/data/pricing-catalog.ts](src/data/pricing-catalog.ts) (`21` calculation-ready models across `6` providers).
 **Missing Data Policy:** Unsupported features (`unsupported`) and unconfirmed fields (`unverified`) are stored as `null` rather than `0`.
 
 ---

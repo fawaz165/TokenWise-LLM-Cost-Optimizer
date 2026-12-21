@@ -60,7 +60,7 @@
 ### Steps
 ```bash
 git clone https://github.com/fawaz165/TokenWise-LLM-Cost-Optimizer.git
-cd "TokenWise-LLM Cost Optimizer"
+cd TokenWise-LLM-Cost-Optimizer
 npm install
 npm run dev
 ```
@@ -86,23 +86,28 @@ On Windows, you can also double-click `start-tokenwise.bat` at the repository ro
 
 **Manual calculator mode requires zero external credentials or `.env.local` file.** It runs completely locally using browser `localStorage`.
 
-To enable the secured `POST /api/intake` endpoint later (see [.env.example](file:///d:/TokenWise-LLM%20Cost%20Optimizer/.env.example)):
-1. **Create a Supabase project** at https://supabase.com/dashboard and apply [supabase/migrations/20261219000001_intake_security.sql](file:///d:/TokenWise-LLM%20Cost%20Optimizer/supabase/migrations/20261219000001_intake_security.sql) in the SQL Editor (or via `supabase db push`).
+To enable database-backed leads, saved public reports, Resend email delivery, or gated `POST /api/intake` AI extraction (see `.env.example`):
+1. **Create a Supabase project** at https://supabase.com/dashboard and apply all three migrations in order inside the SQL Editor (or via `supabase db push`):
+   - `supabase/migrations/20261219000001_intake_security.sql` (rate limiting & `$5/day` atomic LLM budget ledger)
+   - `supabase/migrations/20261220000001_leads.sql` (`lead_captures` RPC)
+   - `supabase/migrations/20261220000002_reports.sql` (`saved_reports` RPCs)
 2. **Copy `.env.example` to `.env.local`** and configure server-only variables:
-   - `GEMINI_API_KEY`, `GEMINI_MODEL=gemini-3.5-flash-lite`
+   - `NEXT_PUBLIC_APP_URL` (`http://localhost:3000` locally, or your deployed Vercel origin)
    - `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` (never prefix with `NEXT_PUBLIC_`)
    - `INTAKE_IP_HASH_SECRET` (random secret, min `16` chars, e.g. `openssl rand -hex 32`)
    - `INTAKE_RATE_LIMIT_REQUESTS=5`, `INTAKE_RATE_LIMIT_WINDOW_SECONDS=60`
-   - `INTAKE_DAILY_BUDGET_USD=5` (hard-capped at `<= $5`)
-   - Keep `INTAKE_ENABLED=false` until migrations, credentials, live `countTokens` billing checks, and PostgreSQL concurrency tests are verified.
-- **Day 4+:** `RESEND_API_KEY`, `EMAIL_FROM` (not active yet).
+   - `GEMINI_API_KEY`, `GEMINI_MODEL=gemini-3.5-flash-lite`, `INTAKE_DAILY_BUDGET_USD=5` (hard-capped at `<= $5`)
+   - Keep `INTAKE_ENABLED=false` in public environments unless a native Google Cloud Gemini spend cap is configured alongside the database budget ledger.
+3. **Resend transactional email (live on Production with sandbox limits):**
+   - Create an API key in Resend and set `RESEND_API_KEY` and `EMAIL_FROM` (server-only, never `NEXT_PUBLIC_`).
+   - With Resend's default `onboarding@resend.dev` sender, Resend restricts delivery strictly to the Resend account owner's registered email address. To email any recipient address in production, verify a custom sending domain in Resend and update `EMAIL_FROM`—noting that `POST /api/reports/email` relies on per-IP rate limiting (`5 req / 60s`) and valid `shareSlug` checks without CAPTCHA or per-recipient caps.
 
 ---
 
 ## Architecture Overview
 
-See [ARCHITECTURE.md](file:///d:/TokenWise-LLM%20Cost%20Optimizer/ARCHITECTURE.md) for the full system diagram, data flow, server/client boundaries, and scaling design:
-- `src/app/` — App Router routes (`/`, `/calculator`) and global styling
+See [ARCHITECTURE.md](ARCHITECTURE.md) for the full system diagram, data flow, server/client boundaries, and scaling design:
+- `src/app/` — App Router routes (`/`, `/calculator`, `/robots.txt`, `/r/[slug]`, `/r/[slug]/opengraph-image`, and `/api/*` Route Handlers) and global styling
 - `src/components/` — `layout/`, `landing/`, `calculator/`, and `ui/` components
 - `src/data/` — Declarative, verified 21-model pricing catalog and task-tier placement matrix
 - `src/lib/` — Pure catalog helpers (`pricing/`), deterministic baseline/recommendation/optimization engine (`engine/`), Zod schemas (`validation/`), versioned `localStorage` adapter (`storage/`), and formatting utilities (`utils/`)
@@ -111,14 +116,15 @@ See [ARCHITECTURE.md](file:///d:/TokenWise-LLM%20Cost%20Optimizer/ARCHITECTURE.m
 
 ---
 
-## Current Status & Known Limitations (Day 5 Deployed + Day 6 Docs Drafted Locally)
+## Current Status & Known Limitations (Final Polish Committed Locally — Pre-Day 6 Completion)
 
-- **Public Production deployment (`a604fc9`):** Live at `https://token-wise-llm-cost-optimizer.vercel.app` (`/` `200`, `/calculator` `200`, `/r/[slug]` `200`, dynamic `ImageResponse` OG cards `32,908` bytes, `POST /api/leads`, `POST /api/reports`, Resend email sandbox, and `POST /api/intake` disabled at `503 SERVICE_DISABLED`).
+- **Public Production deployment (`2a0a152` live; `robots.txt` + `noindex` polish ready locally):** Live at `https://token-wise-llm-cost-optimizer.vercel.app` (`/` `200`, `/calculator` `200`, `/r/[slug]` `200`, dynamic `ImageResponse` OG cards `32,908` bytes, `POST /api/leads`, `POST /api/reports`, Resend email sandbox, and `POST /api/intake` disabled at `503 SERVICE_DISABLED`).
 - **Protected AI Preview verified:** Example A succeeded end-to-end on Vercel Auth-protected `preview/gemini-test` (`91de124`), transferring `$2,200` → `$1,402.50` (`36.3%` savings) without extra AI calls.
-- **Verified Production QA (`a604fc9`):** Eliminated duplicate rounded currency chart ticks (`$0`, `$600`, `$1.2k`, `$1.8k`, `$2.4k` live on Production), `125` passing Vitest tests (`14` files), `0` `npm audit` vulnerabilities, `0 px` overflow, and `0` console/hydration errors.
-- **Deployed mobile Lighthouse (`a604fc9`):** `/` scored **`89` Performance** / `100` Accessibility / `100` Best Practices / `91` SEO (`robots.txt` absent); `/calculator` scored **`82` Performance** (`FCP 1.0 s`, `LCP 1.4 s`, `TBT 730 ms`) / `100` Accessibility / `100` Best Practices / `100` SEO (local `next start` achieved `88` and `93` Performance).
-- **Day 6 deliverables drafted locally (pending push):** [GTM.md](file:///d:/TokenWise-LLM%20Cost%20Optimizer/GTM.md), [UNIT_ECONOMICS.md](file:///d:/TokenWise-LLM%20Cost%20Optimizer/UNIT_ECONOMICS.md), [METRICS.md](file:///d:/TokenWise-LLM%20Cost%20Optimizer/METRICS.md), interview outreach checklist ([CUSTOMER_CONVERSATIONS.md](file:///d:/TokenWise-LLM%20Cost%20Optimizer/CUSTOMER_CONVERSATIONS.md)), and [DEMO_SCRIPT.md](file:///d:/TokenWise-LLM%20Cost%20Optimizer/DEMO_SCRIPT.md).
-- **Remaining before final submission:** Conduct 3 real customer interviews ([CUSTOMER_CONVERSATIONS.md](file:///d:/TokenWise-LLM%20Cost%20Optimizer/CUSTOMER_CONVERSATIONS.md)), record final demo video, finalize Dec 21 hours in [BUILD_LOG.md](file:///d:/TokenWise-LLM%20Cost%20Optimizer/BUILD_LOG.md), and decide on `preview/gemini-test` branch cleanup.
+- **Public sharing privacy & search indexing:** `/r/[slug]` sets `robots: { index: false, follow: false }`, `/robots.txt` (`src/app/robots.ts`) disallows `/api/` and `/r/`, and `SaveAndSharePanel` displays an explicit privacy warning. Automated checks block/replace email-address patterns and exclude raw prompts/IPs, **but cannot guarantee full PII removal** from user-entered titles or workload names.
+- **Email relay / abuse limitation:** On Resend's unverified `onboarding@resend.dev` tier, email delivery is restricted to the Resend account owner's email. With a verified custom sending domain, `POST /api/reports/email` can send to arbitrary user-entered `toEmail` addresses gated by per-IP rate limiting (`5 req / 60s`), `ShareSlugSchema`, and bounded JSON reading—no CAPTCHA, email verification step, or per-recipient throttle exists yet.
+- **Client-supplied lead estimates:** Unlike `POST /api/reports` (which recomputes snapshots deterministically on the server), `POST /api/leads` (`MeterlineCtaCard`) validates field types/bounds (`1..10` workloads, `>= 0` USD) but stores self-reported `workloadCount` and `estimatedMonthlySavingsUsd` without server-side cost-engine verification.
+- **Verified QA & Lighthouse:** `126` passing Vitest tests (`14` files), `0` `npm audit` vulnerabilities, `0 px` overflow, and `0` console/hydration errors; deployed `a604fc9` mobile Lighthouse scored **`89` Perf** (`/`) and **`82` Perf** (`/calculator`) with `100` A11y/BP (local `next start` `/robots.txt` `200` + SEO `100` awaiting final polish push).
+- **Remaining before final submission:** Push local polish commits when approved, conduct 3 real customer interviews ([CUSTOMER_CONVERSATIONS.md](CUSTOMER_CONVERSATIONS.md)), record final demo video ([DEMO_SCRIPT.md](DEMO_SCRIPT.md)), confirm final Dec 21 hours in [BUILD_LOG.md](BUILD_LOG.md), and execute Preview branch/deployment cleanup.
 
 ---
 
@@ -148,6 +154,6 @@ See [ARCHITECTURE.md](file:///d:/TokenWise-LLM%20Cost%20Optimizer/ARCHITECTURE.m
 
 ## Pending Sections (Later Days)
 
-- **Demo Video:** *[Pending final recording — script prepared in [DEMO_SCRIPT.md](file:///d:/TokenWise-LLM%20Cost%20Optimizer/DEMO_SCRIPT.md)]*
+- **Demo Video:** *[Pending final recording — script prepared in [DEMO_SCRIPT.md](DEMO_SCRIPT.md)]*
 - **Deployed Production URL (Vercel):** `https://token-wise-llm-cost-optimizer.vercel.app` (verified live `2026-12-20`–`2026-12-21`, commit `a604fc9`)
-- **Customer Discovery Findings:** *[Pending 3 real interviews — script & preparation checklist in [CUSTOMER_CONVERSATIONS.md](file:///d:/TokenWise-LLM%20Cost%20Optimizer/CUSTOMER_CONVERSATIONS.md)]*
+- **Customer Discovery Findings:** *[Pending 3 real interviews — script & preparation checklist in [CUSTOMER_CONVERSATIONS.md](CUSTOMER_CONVERSATIONS.md)]*

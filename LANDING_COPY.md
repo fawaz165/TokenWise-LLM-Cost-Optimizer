@@ -45,7 +45,7 @@ TokenWise tracks verified public API rate cards across six provider categories:
 ## Frequently Asked Questions (5 Genuine Questions)
 
 ### 1. Is my data stored?
-Unsaved manual workloads run locally in your browser's `localStorage` without user accounts, API keys, or confidential prompt retention. Saving or emailing a sanitized report link (`/r/[slug]`) is strictly opt-in and excludes personal emails and raw prompts.
+Unsaved manual workloads run locally in your browser's `localStorage` without user accounts, API keys, or prompt storage. Saving or emailing a report link (`/r/[slug]`) is strictly opt-in, excludes raw prompts, blocks/replaces email-address patterns, and uses `noindex` metadata—avoid entering personal names or confidential company details in public report titles.
 
 ### 2. How accurate is this?
 TokenWise sources token rates, caching rules, batch discounts, and context-length cliffs directly from official provider pricing pages (verified `2026-12-18`). All financial calculations in the deterministic cost engine are computed with exact arithmetic—never guessed by an LLM. Scenario assumptions such as warm cache hit rates (`80%`) and routing shares (`40%`) are editable, and task-specific quality tiers (`Frontier`, `Capable`, `Economy`) remain directional baselines requiring evals before migrating traffic.
