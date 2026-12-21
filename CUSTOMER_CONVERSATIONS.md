@@ -1,7 +1,8 @@
 # TokenWise — Customer Discovery Conversations (`CUSTOMER_CONVERSATIONS.md`)
 
-> **Status:** Day 1 interview template ready. **Zero conversations conducted yet.**  
-> **Final assignment requirement:** Conduct **three genuine conversations** with people who pay for LLM APIs (**150–300 words each**), capturing at least **three real direct quotes**, surprising findings, and resulting product changes. Do not invent participants or responses.
+> **Status:** **Incomplete (`0/3` interviews conducted yet).** Interview script and preparation checklist ready below; zero participants, metrics, or quotes have been fabricated.
+>
+> **Assignment scope note:** Conducting **three genuine conversations** with people who pay for LLM APIs (**150–300 words each**, ≥3 direct quotes, surprising findings, resulting product changes) remains open. Do not invent participants or responses.
 
 ---
 

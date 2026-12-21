@@ -121,13 +121,13 @@ See [ARCHITECTURE.md](ARCHITECTURE.md) for the full system diagram, data flow, s
 
 ## Current Status & Known Limitations (Production Live — v1.0.0 Demo Released)
 
-- **Public Production deployment (`6934791` live):** Live at `https://token-wise-llm-cost-optimizer.vercel.app` (`/` `200`, `/calculator` `200`, `/robots.txt` `200`, `/r/[slug]` `200`, dynamic `ImageResponse` OG cards `32,908` bytes, `POST /api/leads`, `POST /api/reports`, Resend email sandbox, and `POST /api/intake` intentionally disabled at `503 SERVICE_DISABLED`). Verified via GitHub Actions CI run [`50818801829`](https://github.com/fawaz165/TokenWise-LLM-Cost-Optimizer/actions/runs/50818801829) and Vercel Production deployment `9zyZBZhgMYZbnVfF8gCPfDLmQNnT`.
+- **Public Production deployment (`cc158a5` live):** Live at `https://token-wise-llm-cost-optimizer.vercel.app` (`/` `200`, `/calculator` `200`, `/robots.txt` `200`, `/r/[slug]` `200`, dynamic `ImageResponse` OG cards `32,908` bytes, `POST /api/leads`, `POST /api/reports`, Resend email sandbox, and `POST /api/intake` intentionally disabled at `503 SERVICE_DISABLED`). Verified via GitHub Actions CI run [`50833585200`](https://github.com/fawaz165/TokenWise-LLM-Cost-Optimizer/actions/runs/50833585200) and Vercel Production deployment `CqijFvSiAr88FbQTqpZGSYwXo4aD`.
 - **Protected AI Preview verified:** Example A succeeded end-to-end on Vercel Auth-protected `preview/gemini-test` (`91de124`), transferring `$2,200` → `$1,402.50` (`36.3%` savings) without extra AI calls.
 - **Public sharing privacy & search indexing:** `/r/[slug]` sets `robots: { index: false, follow: false }`, `/robots.txt` (`src/app/robots.ts`) disallows `/api/` (leaving `/r/` crawlable so search engines can observe `noindex`), and `SaveAndSharePanel` displays an explicit privacy warning. Automated checks block/replace email-address patterns and exclude raw prompts/IPs, **but cannot guarantee full PII removal** from user-entered titles or workload names.
 - **Email relay / abuse limitation:** On Resend's unverified `onboarding@resend.dev` tier, email delivery is restricted to the Resend account owner's email. With a verified custom sending domain, `POST /api/reports/email` can send to arbitrary user-entered `toEmail` addresses gated by per-IP rate limiting (`5 req / 60s`), `ShareSlugSchema`, and bounded JSON reading—no CAPTCHA, email verification step, or per-recipient throttle exists yet.
 - **Client-supplied lead estimates:** Unlike `POST /api/reports` (which recomputes snapshots deterministically on the server), `POST /api/leads` (`MeterlineCtaCard`) validates field types/bounds (`1..10` workloads, `>= 0` USD) but stores self-reported `workloadCount` and `estimatedMonthlySavingsUsd` without server-side cost-engine verification.
-- **Verified QA & Lighthouse:** `126` passing Vitest tests (`14` files), `0` `npm audit` vulnerabilities, `0 px` overflow, and `0` console/hydration errors; deployed `a604fc9` mobile Lighthouse baseline scored **`89` Perf** (`/`) and **`82` Perf** (`/calculator`) with `100` A11y/BP, and live `6934791` serves `GET /robots.txt` (`200`, `Disallow: /api/`).
-- **Remaining before final submission:** Conduct 3 real customer interviews ([CUSTOMER_CONVERSATIONS.md](CUSTOMER_CONVERSATIONS.md)), confirm final Dec 21 hours in [BUILD_LOG.md](BUILD_LOG.md), and execute Preview branch/deployment cleanup.
+- **Verified QA & Lighthouse:** `126` passing Vitest tests (`14` files), `0` `npm audit` vulnerabilities, `0 px` overflow, and `0` console/hydration errors; deployed `a604fc9` mobile Lighthouse baseline scored **`89` Perf** (`/`) and **`82` Perf** (`/calculator`) with `100` A11y/BP, and live Production serves `GET /robots.txt` (`200`, `Disallow: /api/`).
+- **Remaining before / outside current scope:** Customer discovery interviews are **incomplete (`0/3` conducted — zero fabricated quotes or responses)** in [CUSTOMER_CONVERSATIONS.md](CUSTOMER_CONVERSATIONS.md), December 21 working hours in [BUILD_LOG.md](BUILD_LOG.md) remain provisional until final user confirmation, and the temporary `origin/preview/gemini-test` branch / Preview deployments can be cleaned up safely without altering Production `INTAKE_ENABLED=false`.
 
 ---
 
@@ -155,8 +155,10 @@ See [ARCHITECTURE.md](ARCHITECTURE.md) for the full system diagram, data flow, s
 
 ---
 
-## Submission Links & Remaining Items
+## Submission Links & Status Summary
 
+- **Public GitHub Repository:** https://github.com/fawaz165/TokenWise-LLM-Cost-Optimizer (`main` branch, `14/14` required docs + [DEMO_SCRIPT.md](DEMO_SCRIPT.md))
+- **Deployed Production URL (Vercel):** https://token-wise-llm-cost-optimizer.vercel.app (verified live `2026-12-21` on `cc158a5`; AI intake gated `503 SERVICE_DISABLED`)
 - **Demo Video (GitHub Release v1.0.0):** https://github.com/fawaz165/TokenWise-LLM-Cost-Optimizer/releases/tag/v1.0.0 (script in [DEMO_SCRIPT.md](DEMO_SCRIPT.md))
-- **Deployed Production URL (Vercel):** https://token-wise-llm-cost-optimizer.vercel.app (verified live `2026-12-21`, commit `6934791`; AI intake gated `503 SERVICE_DISABLED`)
-- **Customer Discovery Findings:** *[Pending 3 real interviews — script & preparation checklist in [CUSTOMER_CONVERSATIONS.md](CUSTOMER_CONVERSATIONS.md)]*
+- **Latest Verified CI Run (`cc158a5`):** https://github.com/fawaz165/TokenWise-LLM-Cost-Optimizer/actions/runs/50833585200
+- **Customer Discovery Findings:** **Incomplete (`0/3` interviews conducted)** — no participants, metrics, or quotes were fabricated; interview script & outreach template are documented in [CUSTOMER_CONVERSATIONS.md](CUSTOMER_CONVERSATIONS.md).
