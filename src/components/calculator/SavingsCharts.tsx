@@ -14,19 +14,12 @@ import {
 import {
   buildStrategySavingsChartData,
   buildWorkloadCostChartData,
+  computeUsdAxisTicks,
 } from "@/lib/engine/chart-data";
 import type { PortfolioOptimizationResult } from "@/types/optimization";
 
 interface SavingsChartsProps {
   result: PortfolioOptimizationResult;
-}
-
-function formatUsdAxis(value: number): string {
-  if (value >= 1_000_000) return `$${(value / 1_000_000).toFixed(1)}M`;
-  if (value >= 1_000) return `$${(value / 1_000).toFixed(0)}k`;
-  if (value >= 1) return `$${value.toFixed(0)}`;
-  if (value > 0) return `$${value.toFixed(2)}`;
-  return "$0";
 }
 
 function formatUsdTooltip(value: number | string | ReadonlyArray<number | string> | undefined): string {
@@ -47,6 +40,20 @@ export function SavingsCharts({ result }: SavingsChartsProps) {
     () => buildStrategySavingsChartData(result),
     [result],
   );
+  const workloadAxis = useMemo(() => {
+    const maxVal = workloadData.reduce(
+      (max, d) => Math.max(max, d.currentMonthlyUsd, d.optimizedMonthlyUsd),
+      0,
+    );
+    return computeUsdAxisTicks(maxVal);
+  }, [workloadData]);
+  const strategyAxis = useMemo(() => {
+    const maxVal = strategyData.reduce(
+      (max, d) => Math.max(max, d.monthlySavingsUsd),
+      0,
+    );
+    return computeUsdAxisTicks(maxVal);
+  }, [strategyData]);
   const hasStrategySavings = strategyData.some((d) => d.monthlySavingsUsd > 0);
 
   if (workloadData.length === 0) {
@@ -86,9 +93,11 @@ export function SavingsCharts({ result }: SavingsChartsProps) {
                 interval={0}
               />
               <YAxis
-                tickFormatter={formatUsdAxis}
+                ticks={[...workloadAxis.ticks]}
+                domain={[0, workloadAxis.domainMax]}
+                tickFormatter={workloadAxis.tickFormatter}
                 tick={{ fontSize: 11, fill: "#475569" }}
-                width={56}
+                width={58}
               />
               <Tooltip
                 formatter={(value) => formatUsdTooltip(value)}
@@ -141,9 +150,11 @@ export function SavingsCharts({ result }: SavingsChartsProps) {
                   interval={0}
                 />
                 <YAxis
-                  tickFormatter={formatUsdAxis}
+                  ticks={[...strategyAxis.ticks]}
+                  domain={[0, strategyAxis.domainMax]}
+                  tickFormatter={strategyAxis.tickFormatter}
                   tick={{ fontSize: 11, fill: "#475569" }}
-                  width={56}
+                  width={58}
                 />
                 <Tooltip
                   formatter={(value) => formatUsdTooltip(value)}

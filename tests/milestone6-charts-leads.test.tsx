@@ -5,6 +5,8 @@ import { SavingsCharts } from "@/components/calculator/SavingsCharts";
 import {
   buildStrategySavingsChartData,
   buildWorkloadCostChartData,
+  computeUsdAxisTicks,
+  formatUsdAxisTick,
 } from "@/lib/engine/chart-data";
 import { runCalculatorAnalysis } from "@/lib/engine/calculator-runner";
 import { handleLeadCaptureRequest } from "@/lib/security/lead-store";
@@ -231,5 +233,54 @@ describe("Milestone 6 — Savings Visualizations, Meterline CTA & Lead Capture",
       },
     );
     expect(failClosed.status).toBe(503);
+  });
+
+  it("formats USD chart axis ticks without duplicate rounded labels across $2k, $2M, and sub-dollar ranges", () => {
+    // Regression: $1.8k vs $2.4k (and $1.65k vs $2.2k) previously both rounded to "$2k".
+    const twoKSeries = [1_500, 1_800, 2_000, 2_200, 2_400].map((v) =>
+      formatUsdAxisTick(v),
+    );
+    expect(twoKSeries).toEqual(["$1.5k", "$1.8k", "$2k", "$2.2k", "$2.4k"]);
+    expect(new Set(twoKSeries).size).toBe(twoKSeries.length);
+
+    const exampleAScale = computeUsdAxisTicks(2_200);
+    expect(exampleAScale.domainMax).toBeGreaterThanOrEqual(2_200);
+    expect(new Set(exampleAScale.formattedLabels).size).toBe(
+      exampleAScale.ticks.length,
+    );
+    expect(exampleAScale.formattedLabels).toEqual([
+      "$0",
+      "$600",
+      "$1.2k",
+      "$1.8k",
+      "$2.4k",
+    ]);
+
+    const millionsScale = computeUsdAxisTicks(2_200_000);
+    expect(new Set(millionsScale.formattedLabels).size).toBe(
+      millionsScale.ticks.length,
+    );
+    expect(millionsScale.formattedLabels).toEqual([
+      "$0",
+      "$600k",
+      "$1.2M",
+      "$1.8M",
+      "$2.4M",
+    ]);
+
+    const tinyScale = computeUsdAxisTicks(0.004);
+    expect(new Set(tinyScale.formattedLabels).size).toBe(
+      tinyScale.ticks.length,
+    );
+    expect(tinyScale.formattedLabels).toEqual([
+      "$0",
+      "$0.001",
+      "$0.002",
+      "$0.003",
+      "$0.004",
+    ]);
+
+    const zeroScale = computeUsdAxisTicks(0);
+    expect(zeroScale.formattedLabels).toEqual(["$0", "$1"]);
   });
 });
