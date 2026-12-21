@@ -132,14 +132,51 @@ describe("Natural-Language Intake Client Adapter & UI (Day 3 Milestone 3)", () =
     expect(called).toBe(false);
   });
 
-  it("maps HTTP 503, 429, budget exhaustion, 504 timeout, network failure, and invalid responses safely", async () => {
+  it("maps HTTP 503 error codes distinctly and handles 429, budget exhaustion, 504 timeout, network failure, and invalid responses safely", async () => {
+    const disabledMessage = formatIntakeErrorMessage({
+      code: "SERVICE_DISABLED",
+      status: 503,
+      message: "disabled",
+    });
+    expect(disabledMessage).toContain("temporarily unavailable");
+    expect(disabledMessage).toContain("disabled");
+
+    const missingConfigMessage = formatIntakeErrorMessage({
+      code: "MISSING_CONFIG",
+      status: 503,
+      message: "missing config",
+    });
+    expect(missingConfigMessage).toContain("server configuration is incomplete");
+
+    const invalidConfigMessage = formatIntakeErrorMessage({
+      code: "INVALID_CONFIG",
+      status: 503,
+      message: "invalid config",
+    });
+    expect(invalidConfigMessage).toContain("server configuration is incomplete");
+
+    const securityMessage = formatIntakeErrorMessage({
+      code: "SECURITY_UNAVAILABLE",
+      status: 503,
+      message: "security unavailable",
+    });
+    expect(securityMessage).toContain("security controls");
+
+    const providerMessage = formatIntakeErrorMessage({
+      code: "PROVIDER_ERROR",
+      status: 503,
+      message: "upstream failed",
+    });
+    expect(providerMessage).toContain("upstream provider error");
+
     expect(
-      formatIntakeErrorMessage({
-        code: "SERVICE_DISABLED",
-        status: 503,
-        message: "disabled",
-      }),
-    ).toContain("temporarily unavailable");
+      new Set([
+        disabledMessage,
+        missingConfigMessage,
+        securityMessage,
+        providerMessage,
+      ]).size,
+    ).toBe(4);
 
     expect(
       formatIntakeErrorMessage({
@@ -272,6 +309,8 @@ describe("Natural-Language Intake Client Adapter & UI (Day 3 Milestone 3)", () =
     expect(intakeHtml).toContain("sent to Gemini for workload extraction");
     expect(intakeHtml).toContain("Extract my workloads");
     expect(intakeHtml).toContain("Availability notice:");
+    expect(intakeHtml).toContain("depends on server configuration");
+    expect(intakeHtml).not.toContain("Live AI extraction is currently disabled");
 
     const errHtml = renderToStaticMarkup(
       <IntakeErrorNotice

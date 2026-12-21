@@ -53,14 +53,14 @@ export function formatIntakeErrorMessage(
     "code" | "status" | "message" | "retryAfterSeconds"
   >,
 ): string {
-  if (error.code === "SERVICE_DISABLED" || error.status === 503) {
-    if (error.code === "SECURITY_UNAVAILABLE") {
-      return "AI extraction security controls are temporarily unavailable. Please try again shortly or use manual entry.";
-    }
-    return "AI extraction is temporarily unavailable. You can still calculate savings using manual entry.";
+  if (error.code === "SECURITY_UNAVAILABLE") {
+    return "AI extraction security controls are temporarily unavailable. Please try again shortly or use manual entry.";
   }
   if (error.code === "MISSING_CONFIG" || error.code === "INVALID_CONFIG") {
     return "AI extraction is temporarily unavailable because server configuration is incomplete. You can still calculate savings using manual entry.";
+  }
+  if (error.code === "SERVICE_DISABLED") {
+    return "AI extraction is temporarily unavailable because live intake is disabled on this deployment. You can still calculate savings using manual entry.";
   }
   if (
     error.code === "BUDGET_EXCEEDED" ||
@@ -92,6 +92,9 @@ export function formatIntakeErrorMessage(
   }
   if (error.code === "INVALID_OUTPUT" || error.status === 502) {
     return "AI extraction returned an incomplete or unexpected response. Try again or enter workloads manually.";
+  }
+  if (error.code === "PROVIDER_ERROR" || error.status === 503) {
+    return "AI extraction is temporarily unavailable due to an upstream provider error. You can still calculate savings using manual entry.";
   }
   return "AI extraction could not be completed right now. You can still calculate savings using manual entry.";
 }

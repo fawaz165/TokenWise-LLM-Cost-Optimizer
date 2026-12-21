@@ -157,9 +157,9 @@ export function NaturalLanguageIntake({
           aria-hidden="true"
         />
         <p>
-          <strong>Availability notice:</strong> Live AI extraction is currently
-          disabled until persistent rate limiting and daily budget controls are
-          enabled. Manual entry remains fully available.
+          <strong>Availability notice:</strong> Live AI extraction depends on
+          server configuration, rate limits, and daily budget controls, and may
+          be disabled in some environments. Manual entry is always available.
         </p>
       </div>
 
