@@ -1,6 +1,6 @@
 # TokenWise — System Architecture (`ARCHITECTURE.md`)
 
-**Status:** Days 1–5 Milestones 1–9 Implemented & Deployed (`https://token-wise-llm-cost-optimizer.vercel.app`; public AI intake intentionally gated `false`); Day 6 Launch Docs & Interviews Pending
+**Status:** Days 1–5 Milestones 1–9 Implemented & Deployed (`https://token-wise-llm-cost-optimizer.vercel.app`; public AI intake intentionally gated `false`); Day 6 Strategy/Metrics Docs & `v1.0.0` Demo Video Complete; Customer Interviews Pending
 **Client:** Meterline
 
 ---

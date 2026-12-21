@@ -84,7 +84,7 @@
 
 ---
 
-## Day 5 — 2026-12-21 *(Provisional — Day In Progress)*
+## Days 5–6 — 2026-12-21 *(Provisional — Day In Progress)*
 
 **Hours worked:** 5 hours so far *(provisional — cumulative total so far across December 17–21: 25 hours [3h + 5h + 7h + 5h + 5h provisional])*.
 
@@ -92,9 +92,10 @@
 - Diagnosed protected Preview deployment routing (`preview/gemini-test` vs `main`), shipped minimal intake UI fixes (`a41ffcd`), investigated `503 PROVIDER_ERROR` against smoke tests, and shipped targeted Gemini fixes (`91de124`: flat schema matching smoke tests, aligned `:countTokens`/`generateContent` payloads, sanitized `[TokenWise AI]` logs) while keeping Production `INTAKE_ENABLED=false`.
 - Closed Milestone 8 (`62eff35`, CI `50790400846`) after verifying one authorized live protected Preview extraction on `91de124` (`Example A`, `HTTP 200`, `3.29s`, `1` workload Ready, settled `actual_pico_usd = 933,600,000` / `$0.0009336` estimate, daily `settled_pico_usd = 325,746,400,000`, `halted = false`, deterministic calculator transfer `$2,200` → `$1,402.50` / `36.3%` savings).
 - Completed Milestone 9 fixes & QA locally (`ff28fa8`, `b3bfba4`, `d2ea7da`): eliminated duplicate rounded USD chart ticks (`computeUsdAxisTicks` + `formatUsdAxisTick`, screenshot `m9-charts-fixed.png`), lazy-loaded `SavingsCharts` / `OptimizationResultsPanel` / `ExtractedWorkloadReview` and disabled landing CTA prefetching (raising local `next start` mobile Lighthouse to `88` `/` and `93` `/calculator` Performance with `100` A11y/BP/SEO), updated landing copy, audited all 14 docs (framing earlier schema failure accurately as a suspected cause), and passed `npm ci`, `lint`, `typecheck`, `125` Vitest tests, `build`, `npm audit` (`0` vulnerabilities), and `git diff --check`.
+- Completed Day 6 planning/script docs ([GTM.md](GTM.md), [UNIT_ECONOMICS.md](UNIT_ECONOMICS.md), [METRICS.md](METRICS.md), [CUSTOMER_CONVERSATIONS.md](CUSTOMER_CONVERSATIONS.md), [DEMO_SCRIPT.md](DEMO_SCRIPT.md)), added `/robots.txt` (`Disallow: /api/` while leaving `/r/` crawlable for `noindex`), fixed relative markdown links, sharing privacy notices, `.gitignore` rules, and landing Step 03 badge (`2a0a152`..`6934791`, CI `50818801829`), and completed/published the demo video in GitHub Release `v1.0.0` (`https://github.com/fawaz165/TokenWise-LLM-Cost-Optimizer/releases/tag/v1.0.0`).
 
 **Learned:** Grouping all `503` responses before checking `MISSING_CONFIG`/`INVALID_CONFIG` hides root causes, complex JSON Schemas accepted by `:countTokens` are suspected of failing constrained-decoding compilation on `generateContent`, and Next.js `<Link>` prefetching can pull heavy `/calculator` chart libraries onto `/` unless disabled or code-split.
 
 **Next / Remaining:**
 - Confirm final December 21 working hours when today's work completes.
-- Re-measure mobile Lighthouse on deployed Production after pushing Milestone 9 commits, decide on `preview/gemini-test` cleanup, and complete Day 6 deliverables (`CUSTOMER_CONVERSATIONS.md`, `GTM.md`, `UNIT_ECONOMICS.md`, `METRICS.md`, demo video).
+- Conduct 3 real customer interviews ([CUSTOMER_CONVERSATIONS.md](CUSTOMER_CONVERSATIONS.md)), execute optional `preview/gemini-test` cleanup when approved, and keep Production `INTAKE_ENABLED=false` unless a native Google Cloud spend cap is configured.

@@ -2,6 +2,9 @@
 
 **TokenWise** is a free web application built for **Meterline** that helps developers, startup founders, and engineering teams measure and reduce their Large Language Model (LLM) API expenses without compromising task-specific quality requirements. It combines a verified multi-provider rate-card catalog with deterministic workload validation and computes monthly/annual savings across model downgrades, prompt caching, asynchronous batching, DeepSeek off-peak UTC scheduling, multi-tier routing, and illustrative committed capacity.
 
+- **Live Production App:** https://token-wise-llm-cost-optimizer.vercel.app
+- **Demo Video (GitHub Release v1.0.0):** https://github.com/fawaz165/TokenWise-LLM-Cost-Optimizer/releases/tag/v1.0.0
+
 ---
 
 ## Intended Target Users
@@ -12,7 +15,7 @@
 
 ---
 
-## Current Functionality (Days 1–4 Milestones 6–7 Implemented)
+## Current Functionality (Days 1–5 Milestones 1–9 Implemented & Deployed)
 
 - **Responsive Fintech SaaS Landing Page (`/`):**
   - Ten-section layout covering hero, reproducible engine-generated illustrative workload breakdown (`EXAMPLE_WORKLOADS[0]`), six provider categories (no official partnerships claimed), overspend problem analysis, three-step workflow, five optimization strategies, privacy & transparency commitments, accessible five-item FAQ accordion, and final CTA/footer.
@@ -47,7 +50,7 @@
 - **UI & Styling:** React `19.3.1`, Tailwind CSS `4.3.5`, Lucide React `1.94.0`
 - **Validation & Forms:** Zod `4.6.7`, React Hook Form `7.93.0`, `@hookform/resolvers` `7.0.22`
 - **Testing & Quality:** Vitest `5.1.2`, ESLint `9.39.5` (`eslint-config-next`), GitHub Actions CI
-- **Persistence (Day 1):** Browser `localStorage` (no database or API credentials required)
+- **Persistence & Backend Services:** Browser `localStorage` for local drafts (zero credentials required); optional Supabase PostgreSQL (rate limiting, `$5/day` budget ledger, saved reports, lead capture), Resend transactional email, and gated Gemini extraction (`gemini-3.5-flash-lite`)
 
 ---
 
@@ -116,15 +119,15 @@ See [ARCHITECTURE.md](ARCHITECTURE.md) for the full system diagram, data flow, s
 
 ---
 
-## Current Status & Known Limitations (Final Polish Committed Locally — Pre-Day 6 Completion)
+## Current Status & Known Limitations (Production Live — v1.0.0 Demo Released)
 
-- **Public Production deployment (`2a0a152` live; `robots.txt` + `noindex` polish ready locally):** Live at `https://token-wise-llm-cost-optimizer.vercel.app` (`/` `200`, `/calculator` `200`, `/r/[slug]` `200`, dynamic `ImageResponse` OG cards `32,908` bytes, `POST /api/leads`, `POST /api/reports`, Resend email sandbox, and `POST /api/intake` disabled at `503 SERVICE_DISABLED`).
+- **Public Production deployment (`6934791` live):** Live at `https://token-wise-llm-cost-optimizer.vercel.app` (`/` `200`, `/calculator` `200`, `/robots.txt` `200`, `/r/[slug]` `200`, dynamic `ImageResponse` OG cards `32,908` bytes, `POST /api/leads`, `POST /api/reports`, Resend email sandbox, and `POST /api/intake` intentionally disabled at `503 SERVICE_DISABLED`). Verified via GitHub Actions CI run [`50818801829`](https://github.com/fawaz165/TokenWise-LLM-Cost-Optimizer/actions/runs/50818801829) and Vercel Production deployment `9zyZBZhgMYZbnVfF8gCPfDLmQNnT`.
 - **Protected AI Preview verified:** Example A succeeded end-to-end on Vercel Auth-protected `preview/gemini-test` (`91de124`), transferring `$2,200` → `$1,402.50` (`36.3%` savings) without extra AI calls.
 - **Public sharing privacy & search indexing:** `/r/[slug]` sets `robots: { index: false, follow: false }`, `/robots.txt` (`src/app/robots.ts`) disallows `/api/` (leaving `/r/` crawlable so search engines can observe `noindex`), and `SaveAndSharePanel` displays an explicit privacy warning. Automated checks block/replace email-address patterns and exclude raw prompts/IPs, **but cannot guarantee full PII removal** from user-entered titles or workload names.
 - **Email relay / abuse limitation:** On Resend's unverified `onboarding@resend.dev` tier, email delivery is restricted to the Resend account owner's email. With a verified custom sending domain, `POST /api/reports/email` can send to arbitrary user-entered `toEmail` addresses gated by per-IP rate limiting (`5 req / 60s`), `ShareSlugSchema`, and bounded JSON reading—no CAPTCHA, email verification step, or per-recipient throttle exists yet.
 - **Client-supplied lead estimates:** Unlike `POST /api/reports` (which recomputes snapshots deterministically on the server), `POST /api/leads` (`MeterlineCtaCard`) validates field types/bounds (`1..10` workloads, `>= 0` USD) but stores self-reported `workloadCount` and `estimatedMonthlySavingsUsd` without server-side cost-engine verification.
-- **Verified QA & Lighthouse:** `126` passing Vitest tests (`14` files), `0` `npm audit` vulnerabilities, `0 px` overflow, and `0` console/hydration errors; deployed `a604fc9` mobile Lighthouse scored **`89` Perf** (`/`) and **`82` Perf** (`/calculator`) with `100` A11y/BP (local `next start` `/robots.txt` `200` + SEO `100` awaiting final polish push).
-- **Remaining before final submission:** Push local polish commits when approved, conduct 3 real customer interviews ([CUSTOMER_CONVERSATIONS.md](CUSTOMER_CONVERSATIONS.md)), record final demo video ([DEMO_SCRIPT.md](DEMO_SCRIPT.md)), confirm final Dec 21 hours in [BUILD_LOG.md](BUILD_LOG.md), and execute Preview branch/deployment cleanup.
+- **Verified QA & Lighthouse:** `126` passing Vitest tests (`14` files), `0` `npm audit` vulnerabilities, `0 px` overflow, and `0` console/hydration errors; deployed `a604fc9` mobile Lighthouse baseline scored **`89` Perf** (`/`) and **`82` Perf** (`/calculator`) with `100` A11y/BP, and live `6934791` serves `GET /robots.txt` (`200`, `Disallow: /api/`).
+- **Remaining before final submission:** Conduct 3 real customer interviews ([CUSTOMER_CONVERSATIONS.md](CUSTOMER_CONVERSATIONS.md)), confirm final Dec 21 hours in [BUILD_LOG.md](BUILD_LOG.md), and execute Preview branch/deployment cleanup.
 
 ---
 
@@ -152,8 +155,8 @@ See [ARCHITECTURE.md](ARCHITECTURE.md) for the full system diagram, data flow, s
 
 ---
 
-## Pending Sections (Later Days)
+## Submission Links & Remaining Items
 
-- **Demo Video:** *[Pending final recording — script prepared in [DEMO_SCRIPT.md](DEMO_SCRIPT.md)]*
-- **Deployed Production URL (Vercel):** `https://token-wise-llm-cost-optimizer.vercel.app` (verified live `2026-12-20`–`2026-12-21`, commit `a604fc9`)
+- **Demo Video (GitHub Release v1.0.0):** https://github.com/fawaz165/TokenWise-LLM-Cost-Optimizer/releases/tag/v1.0.0 (script in [DEMO_SCRIPT.md](DEMO_SCRIPT.md))
+- **Deployed Production URL (Vercel):** https://token-wise-llm-cost-optimizer.vercel.app (verified live `2026-12-21`, commit `6934791`; AI intake gated `503 SERVICE_DISABLED`)
 - **Customer Discovery Findings:** *[Pending 3 real interviews — script & preparation checklist in [CUSTOMER_CONVERSATIONS.md](CUSTOMER_CONVERSATIONS.md)]*
