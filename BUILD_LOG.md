@@ -84,9 +84,9 @@
 
 ---
 
-## Days 5–6 — 2026-12-21 *(Provisional — Day In Progress)*
+## Days 5–6 — 2026-12-21
 
-**Hours worked:** 5 hours so far *(provisional — cumulative total so far across December 17–21: 25 hours [3h + 5h + 7h + 5h + 5h provisional])*.
+**Hours worked:** 6 hours *(final — cumulative confirmed total across December 17–21: approximately 26 hours [~3h + 5h + 7h + 5h + 6h])*.
 
 **Shipped today (`2026-12-21`):**
 - Diagnosed protected Preview deployment routing (`preview/gemini-test` vs `main`), shipped minimal intake UI fixes (`a41ffcd`), investigated `503 PROVIDER_ERROR` against smoke tests, and shipped targeted Gemini fixes (`91de124`: flat schema matching smoke tests, aligned `:countTokens`/`generateContent` payloads, sanitized `[TokenWise AI]` logs) while keeping Production `INTAKE_ENABLED=false`.
@@ -96,7 +96,6 @@
 
 **Learned:** Grouping all `503` responses before checking `MISSING_CONFIG`/`INVALID_CONFIG` hides root causes, complex JSON Schemas accepted by `:countTokens` are suspected of failing constrained-decoding compilation on `generateContent`, and Next.js `<Link>` prefetching can pull heavy `/calculator` chart libraries onto `/` unless disabled or code-split.
 
-**Next / Remaining:**
-- Confirm final December 21 working hours to finalize this `BUILD_LOG.md` entry before final push.
+**Remaining Incomplete / Post-Submission Items:**
 - **Incomplete deliverable:** `0/3` customer interviews conducted in [CUSTOMER_CONVERSATIONS.md](CUSTOMER_CONVERSATIONS.md) (honestly unstarted; zero responses or quotes fabricated).
-- Clean up temporary `origin/preview/gemini-test` branch and old Preview deployments (`5zT2iU2zL7oSA8oA6cYgnzyWBxQ4`, `kwe8md99v`, `91de124` preview) when ready, keeping Production `INTAKE_ENABLED=false` unless a native Google Cloud spend cap is configured.
+- Execute Preview cleanup: set Preview `INTAKE_ENABLED=false` in Vercel, delete temporary Preview deployments, and remove `origin/preview/gemini-test` when ready, keeping Production `INTAKE_ENABLED=false` unless a native Google Cloud spend cap is configured.
