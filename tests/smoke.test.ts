@@ -7,12 +7,12 @@ describe("TokenWise test runner foundation", () => {
     expect(appName).toBe("TokenWise");
   });
 
-  it("configures valid robots.txt policies allowing public routes and blocking API and shared report slugs", () => {
+  it("configures valid robots.txt policies allowing public routes, blocking /api/, and leaving /r/ crawlable for noindex", () => {
     const config = robots();
     expect(config.rules).toEqual({
       userAgent: "*",
       allow: ["/", "/calculator"],
-      disallow: ["/api/", "/r/"],
+      disallow: ["/api/"],
     });
   });
 });

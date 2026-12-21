@@ -20,7 +20,7 @@ npm run test:watch
 ## Existing Tests (Implemented — Day 1)
 
 ### 1. [tests/smoke.test.ts](tests/smoke.test.ts) — `2` tests
-- **Purpose:** Verifies Vitest executes TypeScript test files with `@/*` path alias resolution and validates `/robots.txt` policies (`src/app/robots.ts` allows `/` and `/calculator`, disallows `/api/` and `/r/`).
+- **Purpose:** Verifies Vitest executes TypeScript test files with `@/*` path alias resolution and validates `/robots.txt` policies (`src/app/robots.ts` allows `/` and `/calculator`, disallows `/api/`, and leaves `/r/` crawlable so crawlers can honor report `noindex` metadata).
 
 ### 2. [tests/pricing-catalog.test.ts](tests/pricing-catalog.test.ts) — `6` tests
 - **Purpose:** Validates structural integrity and audit rules for the 21-model verified pricing catalog:
