@@ -5,6 +5,18 @@
 
 ---
 
+## Pre-Interview Preparation & Outreach Checklist (Day 6 Ready)
+
+- **Target interviewee profile:** `3` distinct individuals who directly pay for or manage LLM API spend (`$100+`–`$20,000/month`) in production (e.g., AI startup founder, backend/platform lead, ML product engineer).
+- **Outreach message goal:** Ask for a `15`-minute candid workflow walkthrough on how they estimate model costs today and review TokenWise's live `/calculator` (`https://token-wise-llm-cost-optimizer.vercel.app/calculator`) without pitching.
+- **Key follow-up probes during the call:**
+  - *Trust test:* Show a recommendation downgrade alongside `Verified` vs `Provisional` badges and ask what eval proof they would need before switching `10%` of traffic.
+  - *Hidden traps:* Ask whether they were aware of whole-request context cliffs (`272K` / `100K`), cache write TTL multipliers, or batch-versus-cache non-stacking rules.
+  - *Sharing workflow:* Ask whether a PII-free `/r/[slug]` link fits how they justify model changes in Slack, RFCs, or CTO reviews.
+- **Honesty rule:** Record only actual conversations, genuine verbatim quotes, and real product changes triggered by them. Never backfill or invent participants.
+
+---
+
 ## Standardized Interview Script (8 Core Questions)
 
 1. **Role & company stage:** What is your role, team size, and product stage?

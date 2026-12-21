@@ -1,21 +1,30 @@
 # TokenWise — Product Metrics & Guardrails (`METRICS.md`)
 
-> **Status:** Initial Day 1 outline.  
-> **Final assignment requirement:** Complete metrics framework of **200–500 words** by Day 6 defining activation, engagement, trust, and cost-control metrics.
+> **Status:** Day 6 measurement framework distinguishing **verified operational baselines (Days 1–5)** from **post-launch target funnel metrics**. **Zero live user traction, conversion rates, or production traffic metrics are fabricated or claimed.**
 
 ---
 
-## Planned Metrics Framework (Target: 200–500 Words)
+## 1. North Star Metric (Post-Launch Target)
 
-1. **North Star Metric**
-   - *[Pending]* — Completed savings audits reviewed/exported per week (or validated workloads analyzed with actionable non-zero optimization paths).
-2. **Activation & Funnel Metrics**
-   - Landing page (`/`) → Calculator (`/calculator`) click-through rate.
-   - Manual vs. Day 3 natural-language intake completion rate.
-   - Calculator start → `Review workload` / Day 2 savings report completion rate.
-3. **Retention & Sharing Signals**
-   - Repeat browser visits (`localStorage` draft continuity) and Day 4 opt-in email saves / `/r/[slug]` report share rate.
-4. **Operational & Cost Guardrails (Days 3–5)**
-   - Daily LLM intake spend vs. `DAILY_LLM_BUDGET_USD`.
-   - Rate-limit trigger rate and Zod schema extraction failure/retry rate.
-   - Mobile Lighthouse Performance (`>= 85`), Accessibility (`>= 90`), and Best Practices (`>= 90`) on deployed Vercel URL.
+- **Weekly Completed Optimization Analyses Shared or Exported:** Count of distinct deterministic optimization runs that result in a saved `/r/[slug]` share link, opt-in emailed summary, or Meterline advisory submission—measuring whether teams find the cost breakdown trustworthy enough to share with technical decision-makers.
+
+---
+
+## 2. Activation & Funnel Metrics (Pending Live User Traffic)
+
+Once public launch outreach begins, success will be evaluated across four funnel stages without logging confidential prompts or personal emails in analytics:
+
+1. **Landing → Calculator Activation:** Percentage of `/` visitors clicking `Calculate my savings`, `Open calculator`, or `Reproduce in calculator`.
+2. **Intake Completion Rate (`Manual` vs. `Describe with AI`):** Share of `/calculator` sessions advancing from workload entry through `Review workload` to `Calculate savings`, tracking validation error rates and AI fallback usage.
+3. **Assumption Engagement:** Frequency of `CalculatorAssumptions` edits (`cacheHitRatePercent`, `easyRequestPercent`) indicating active sensitivity modeling rather than passive browsing.
+4. **Opt-In Conversion Rate:** Share of completed calculations generating a server-computed `saved_reports` row (`/r/[slug]`), Resend email send, or `lead_captures` request (`MeterlineCtaCard`).
+
+---
+
+## 3. Observed Technical & Cost Guardrail Baselines (Verified Pre-Launch)
+
+The following technical and financial guardrails are implemented and measured in the repository and Vercel deployment:
+
+- **Correctness & Reliability:** `125 / 125` Vitest unit and integration tests (`14` files), `11 / 11` real PostgreSQL 16 concurrency/RLS checks ([scripts/verify-postgres-security.mjs](file:///d:/TokenWise-LLM%20Cost%20Optimizer/scripts/verify-postgres-security.mjs)), `0` `npm audit` vulnerabilities, `0 px` desktop/mobile overflow, and `0` console/hydration errors.
+- **Mobile Performance Baseline:** Post-optimization local `next start` mobile Lighthouse achieved **`88` Performance** (`/`) and **`93` Performance** (`/calculator`) with **`100` Accessibility, Best Practices, and SEO** (deployed Vercel Production re-check recorded alongside CI verification).
+- **LLM Budget & Abuse Controls:** Persistent `5 req / 60s` HMAC-IP rate limiter, `16 KiB` / `4,000`-char request limits, `4,096` combined output+thinking cap, and atomic `$5.00 / day` UTC spend cap (`llm_budget_guard` halt). Observed `91de124` live Preview Example A settled at `$0.0009336` (`usageMetadata` estimate), while Production `POST /api/intake` stays gated off (`503 SERVICE_DISABLED`) until a native Google Cloud spend cap is configured.

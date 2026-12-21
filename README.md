@@ -111,14 +111,14 @@ See [ARCHITECTURE.md](file:///d:/TokenWise-LLM%20Cost%20Optimizer/ARCHITECTURE.m
 
 ---
 
-## Current Status & Known Limitations (Milestone 9 QA Complete Locally — Pre-Day 6)
+## Current Status & Known Limitations (Day 5 Deployed + Day 6 Docs Drafted Locally)
 
-- **Public Production deployment:** Live at `https://token-wise-llm-cost-optimizer.vercel.app` with calculator, Recharts savings charts (`m9-charts-fixed.png`), rate-limited lead capture (`POST /api/leads`), server-computed saved reports (`POST /api/reports`), `/r/[slug]` sharing, dynamic `ImageResponse` OG cards (`32,908` bytes), and Resend email delivery (`onboarding@resend.dev` sandbox restricted to the registered Resend owner email without a custom domain).
-- **Protected AI Preview verified, Production AI disabled:** Example A succeeded end-to-end on the Vercel Auth-protected `preview/gemini-test` deployment (`91de124`), including calculator transfer (`$2,200` → `$1,402.50`, `36.3%` savings) without extra AI calls; public Production `POST /api/intake` remains `503 SERVICE_DISABLED`.
-- **Milestone 9 optimizations & QA (local commits pending push):**
-  - Eliminated duplicate rounded currency chart ticks (`$0`, `$600`, `$1.2k`, `$1.8k`, `$2.4k` via `computeUsdAxisTicks`) with `125` passing Vitest tests (`14` files) and `0` `npm audit` vulnerabilities.
-  - Optimized bundle splitting (`next/dynamic` on charts/results/AI review + `prefetch={false}` on `/` calculator links), raising local `next start` mobile Lighthouse scores to **`88` Performance (`/`)** and **`93` Performance (`/calculator`)** with `100` Accessibility, Best Practices, and SEO (pre-fix deployed Production scored `71`/`68`; Production re-audit awaits push).
-- **Pending Day 6 items:** Finalize Day 6 launch docs (`GTM.md`, `UNIT_ECONOMICS.md`, `METRICS.md`), conduct 3 real customer interviews (`CUSTOMER_CONVERSATIONS.md`), confirm actual Dec 20–21 hours in `BUILD_LOG.md`, decide on `preview/gemini-test` branch cleanup, and record final demo video.
+- **Public Production deployment (`a604fc9`):** Live at `https://token-wise-llm-cost-optimizer.vercel.app` (`/` `200`, `/calculator` `200`, `/r/[slug]` `200`, dynamic `ImageResponse` OG cards `32,908` bytes, `POST /api/leads`, `POST /api/reports`, Resend email sandbox, and `POST /api/intake` disabled at `503 SERVICE_DISABLED`).
+- **Protected AI Preview verified:** Example A succeeded end-to-end on Vercel Auth-protected `preview/gemini-test` (`91de124`), transferring `$2,200` → `$1,402.50` (`36.3%` savings) without extra AI calls.
+- **Verified Production QA (`a604fc9`):** Eliminated duplicate rounded currency chart ticks (`$0`, `$600`, `$1.2k`, `$1.8k`, `$2.4k` live on Production), `125` passing Vitest tests (`14` files), `0` `npm audit` vulnerabilities, `0 px` overflow, and `0` console/hydration errors.
+- **Deployed mobile Lighthouse (`a604fc9`):** `/` scored **`89` Performance** / `100` Accessibility / `100` Best Practices / `91` SEO (`robots.txt` absent); `/calculator` scored **`82` Performance** (`FCP 1.0 s`, `LCP 1.4 s`, `TBT 730 ms`) / `100` Accessibility / `100` Best Practices / `100` SEO (local `next start` achieved `88` and `93` Performance).
+- **Day 6 deliverables drafted locally (pending push):** [GTM.md](file:///d:/TokenWise-LLM%20Cost%20Optimizer/GTM.md), [UNIT_ECONOMICS.md](file:///d:/TokenWise-LLM%20Cost%20Optimizer/UNIT_ECONOMICS.md), [METRICS.md](file:///d:/TokenWise-LLM%20Cost%20Optimizer/METRICS.md), interview outreach checklist ([CUSTOMER_CONVERSATIONS.md](file:///d:/TokenWise-LLM%20Cost%20Optimizer/CUSTOMER_CONVERSATIONS.md)), and [DEMO_SCRIPT.md](file:///d:/TokenWise-LLM%20Cost%20Optimizer/DEMO_SCRIPT.md).
+- **Remaining before final submission:** Conduct 3 real customer interviews ([CUSTOMER_CONVERSATIONS.md](file:///d:/TokenWise-LLM%20Cost%20Optimizer/CUSTOMER_CONVERSATIONS.md)), record final demo video, finalize Dec 21 hours in [BUILD_LOG.md](file:///d:/TokenWise-LLM%20Cost%20Optimizer/BUILD_LOG.md), and decide on `preview/gemini-test` branch cleanup.
 
 ---
 
@@ -148,6 +148,6 @@ See [ARCHITECTURE.md](file:///d:/TokenWise-LLM%20Cost%20Optimizer/ARCHITECTURE.m
 
 ## Pending Sections (Later Days)
 
-- **Demo Video:** *[Pending final recording]*
-- **Deployed Production URL (Vercel):** `https://token-wise-llm-cost-optimizer.vercel.app` (verified live `2026-12-20`–`2026-12-21`; Milestone 9 final QA pending)
-- **Customer Discovery Findings:** *[Pending 3 real interviews — template prepared in [CUSTOMER_CONVERSATIONS.md](file:///d:/TokenWise-LLM%20Cost%20Optimizer/CUSTOMER_CONVERSATIONS.md)]*
+- **Demo Video:** *[Pending final recording — script prepared in [DEMO_SCRIPT.md](file:///d:/TokenWise-LLM%20Cost%20Optimizer/DEMO_SCRIPT.md)]*
+- **Deployed Production URL (Vercel):** `https://token-wise-llm-cost-optimizer.vercel.app` (verified live `2026-12-20`–`2026-12-21`, commit `a604fc9`)
+- **Customer Discovery Findings:** *[Pending 3 real interviews — script & preparation checklist in [CUSTOMER_CONVERSATIONS.md](file:///d:/TokenWise-LLM%20Cost%20Optimizer/CUSTOMER_CONVERSATIONS.md)]*
