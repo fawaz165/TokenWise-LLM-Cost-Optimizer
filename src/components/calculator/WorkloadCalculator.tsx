@@ -1,5 +1,6 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { useEffect, useRef, useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useFieldArray, useForm, useWatch } from "react-hook-form";
@@ -39,15 +40,39 @@ import type {
   WorkloadList,
 } from "@/types/workload";
 import { Badge } from "@/components/ui/Badge";
-import { ExtractedWorkloadReview } from "./ExtractedWorkloadReview";
 import { NaturalLanguageIntake } from "./NaturalLanguageIntake";
-import { OptimizationResultsPanel } from "./OptimizationResultsPanel";
 import { WorkloadCard } from "./WorkloadCard";
 import {
   WorkloadInputMode,
   type CalculatorInputMode,
 } from "./WorkloadInputMode";
 import { WorkloadSummaryReview } from "./WorkloadSummaryReview";
+
+const ExtractedWorkloadReview = dynamic(
+  () =>
+    import("./ExtractedWorkloadReview").then(
+      (mod) => mod.ExtractedWorkloadReview,
+    ),
+  { ssr: false },
+);
+
+const OptimizationResultsPanel = dynamic(
+  () =>
+    import("./OptimizationResultsPanel").then(
+      (mod) => mod.OptimizationResultsPanel,
+    ),
+  {
+    ssr: false,
+    loading: () => (
+      <div
+        role="status"
+        className="mt-8 rounded-2xl border border-slate-200 bg-white p-6 text-sm text-slate-600 shadow-2xs"
+      >
+        Loading optimization breakdown and charts…
+      </div>
+    ),
+  },
+);
 
 interface WorkloadCalculatorProps {
   intakeFetcher?: IntakeFetchFn;

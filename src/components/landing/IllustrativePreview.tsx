@@ -146,6 +146,7 @@ export function IllustrativePreview() {
               <span>Assumes 80% warm cache hits; evals required first.</span>
               <Link
                 href="/calculator#workload-entries"
+                prefetch={false}
                 className="inline-flex items-center gap-1 font-semibold text-teal-800 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700"
               >
                 Reproduce in calculator

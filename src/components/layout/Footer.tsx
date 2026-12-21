@@ -33,6 +33,7 @@ export function Footer() {
                 <li>
                   <Link
                     href="/calculator"
+                    prefetch={false}
                     className="hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700"
                   >
                     Workload Calculator

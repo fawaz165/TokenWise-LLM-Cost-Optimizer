@@ -1,5 +1,6 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { useState } from "react";
 import {
   AlertCircle,
@@ -21,8 +22,23 @@ import type { WorkloadList } from "@/types/workload";
 import { Badge } from "@/components/ui/Badge";
 import { MeterlineCtaCard } from "./MeterlineCtaCard";
 import { SaveAndSharePanel } from "./SaveAndSharePanel";
-import { SavingsCharts } from "./SavingsCharts";
 import { WorkloadResultCard } from "./WorkloadResultCard";
+
+const SavingsCharts = dynamic(
+  () => import("./SavingsCharts").then((mod) => mod.SavingsCharts),
+  {
+    ssr: false,
+    loading: () => (
+      <div
+        className="mt-6 grid grid-cols-1 gap-4 @3xl:grid-cols-2"
+        aria-hidden="true"
+      >
+        <div className="h-80 rounded-xl border border-slate-200 bg-slate-50" />
+        <div className="h-80 rounded-xl border border-slate-200 bg-slate-50" />
+      </div>
+    ),
+  },
+);
 
 interface OptimizationResultsPanelProps {
   result: PortfolioOptimizationResult;

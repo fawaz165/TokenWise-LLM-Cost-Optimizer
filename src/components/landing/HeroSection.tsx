@@ -31,6 +31,7 @@ export function HeroSection() {
           <div className="mt-8 flex flex-col items-center justify-center gap-3.5 sm:flex-row">
             <Link
               href="/calculator"
+              prefetch={false}
               className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-slate-900 px-6 py-3 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-slate-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700 sm:w-auto"
             >
               Calculate my savings

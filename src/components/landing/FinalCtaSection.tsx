@@ -21,6 +21,7 @@ export function FinalCtaSection() {
         <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
           <Link
             href="/calculator"
+            prefetch={false}
             className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-teal-500 px-6 py-3 text-sm font-semibold text-slate-950 transition-colors hover:bg-teal-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-300 sm:w-auto"
           >
             Calculate my savings
@@ -28,6 +29,7 @@ export function FinalCtaSection() {
           </Link>
           <Link
             href="/calculator#workload-entries"
+            prefetch={false}
             className="inline-flex w-full items-center justify-center rounded-lg border border-slate-700 px-6 py-3 text-sm font-semibold text-slate-200 transition-colors hover:border-slate-500 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-300 sm:w-auto"
           >
             Try the example workload
